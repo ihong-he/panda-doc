@@ -152,6 +152,9 @@ export default withMermaid({
           text: '项目',
           collapsed: true,
           items: [
+            { text: 'ERP-跨境电商全链路管理系统', link: '/interview/project/erp' },
+            { text: 'ERP-跨境电商全链路管理系统-AI版', link: '/interview/project/erp-ai' },
+            { text: 'QMS验货小程序', link: '/interview/project/qms' },
             { text: '博欣信息管理系统', link: '/interview/project/ims' },
             { text: '智能试剂管理系统', link: '/interview/project/reagent' },
             { text: '博欣项目管理系统', link: '/interview/project/task' },
