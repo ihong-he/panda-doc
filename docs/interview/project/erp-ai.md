@@ -285,9 +285,9 @@ AI 拿不到需求就会瞎编，所以每条输入链路都做了专门处理�
 - **任务看板**：`.ai-tmp/task-<禅道ID>.md`，按任务隔离，避免多任务分支合并冲突；禁止用仓库根 `task.md`；
 - **临时产物**：统一 `.ai-tmp/`（gitignore），禁止硬编码 `/tmp`（Windows 会解析到盘根）；
 - **输出契约**：交付末尾必须输出结构化块，供平台解析入库：
-  - ```api-inventory（接口清单：method/url/字段/状态 `guessed|documented|integrated`）
-  - ```change-map（路由与功能入口影响面，`e2e` 无覆盖填 null）
-  - ```test-report（E2E 报告原样粘贴）
+  - `api-inventory`（接口清单：method/url/字段/状态 `guessed|documented|integrated`）
+  - `change-map`（路由与功能入口影响面，`e2e` 无覆盖填 null）
+  - `test-report`（E2E 报告原样粘贴）
   - 【人工验收清单】【人工配合事项】（权限/菜单/配置/接口）
 - **交接文档**：`docs/dev/{日期}-{需求ID}-{标题}.md`，面向"换环境接手的开发者或其他 Agent"；
 - **提示词日志**：`docs/prompt/{开发者}/`，记录需求原文 + 每阶段执行 + 踩坑 + 沉淀，既是复盘也是团队知识资产。

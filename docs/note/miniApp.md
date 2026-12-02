@@ -450,7 +450,7 @@ WXSS 是微信小程序开发中至关重要的部分，帮助开发者定义和
 #### 1. **使用 `<navigator>` 组件**
    `<navigator>` 组件相当于 HTML 中的 `<a>` 标签，常用于页面之间的简单跳转。
 
-   ```wxml
+   ```html
    <navigator url="/pages/target/target">跳转到目标页面</navigator>
    ```
 

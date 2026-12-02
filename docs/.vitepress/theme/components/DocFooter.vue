@@ -5,7 +5,6 @@ import { useRoute } from 'vitepress'
 const route = useRoute()
 
 const pageId = computed(() => route.path.replace('/vite-doc', ''))
-console.log('pageId', pageId.value);
 
 </script>
 

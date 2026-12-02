@@ -3,3 +3,4 @@
 /docs/.vitepress/dist
 /docs/.vitepress/cache
 docs/.vitepress/cache/deps
+/docs/.vitepress/.temp
