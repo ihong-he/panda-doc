@@ -90,7 +90,7 @@ export default withMermaid({
           }
         ]
       },
-      { text: 'Interview ', link: '/interview/index1' },
+      { text: '面试 ', link: '/interview/index1' },
       { text: '组件', link: '/guide/doc-components' },
     ],
 
@@ -135,7 +135,7 @@ export default withMermaid({
       ],
       '/interview/': [
         {
-          text: 'Interview',
+          text: '面试',
           collapsed: true,
           items: [
             { text: 'HTML&CSS', link: '/interview/index1' },
@@ -168,7 +168,9 @@ export default withMermaid({
           text: '其它',
           collapsed: true,
           items: [
-            { text: '自我介绍', link: '/interview/introduction/index' },
+            { text: '自我介绍', link: '/interview/introduction/index1' },
+            { text: '备考指南', link: '/interview/introduction/index2' },
+            { text: '面试指南', link: '/interview/introduction/index3' },
           ]
         }
       ],

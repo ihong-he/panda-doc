@@ -1,433 +1,527 @@
-我来梳理项目里与 AI 编程相关的目录和机制，先看整体结构。
-已读完 `ai/`、`.claude/`、`.agents/`、`.gemini/`、`.apifox/` 及配套文档。这套东西的完整度超出一般团队，本质是一套**把 AI 当成"可编排、可门禁、可度量"的工程化体系**，不是"用 Copilot 补全"。下面按"是什么 → 怎么运作 → 怎么讲"整理。
+# AI Coding 新手入门（ERP_WEB 项目）
+
+> 面向第一次接触本项目 AI 编程配置的同学。
+> 目标：**看完能自己跑通一条需求，并说清这套配置为什么这么设计**。
+> 阅读顺序建议：§1 → §2 → §3（上手）→ §4（工作流）→ §5（质量保障）→ §7（面试）。§6 是已知坑，选读。
+
+
+## 0. 30 秒版
+
+1. `npm install` → 自动把 AI 配置链接好。
+2. 打开 Claude Code（或 Antigravity），它会自动读到项目规范 `CLAUDE.md`。
+3. 干活时用 `/hjerp-` 开头的团队指令。
+4. **只改 `ai/` 里的文件**，不要改 `.claude/`、`.agents/`、`.gemini/`（它们只是链接，且不进 git）。
+5. 卡住就 `node ai/setup.js` 看结尾是不是 `🎉 配置完成！`。
 
 ---
 
-# 一、一句话定位
+## 1. 先搞懂 5 个名词（用「新员工入职」类比）
 
-> 项目把 AI 编程从"编辑器里聊天"升级为**工程化流水线**：统一规范（CLAUDE.md）→ 可复用技能（Skill）→ 团队记忆（Memory）→ 多角色协同（Dev Squad）→ 无人值守网关（Webhook）→ 质量门禁（Verify / E2E / 对账）→ 效能度量（Metrics）。
-
-核心特征：
-- **单一来源 + 全链接分发**：`ai/` 是唯一真相源，`.claude/`、`.agents/`、`.gemini/` 全是链接，改一处全工具生效；
-- **多工具同源**：Claude Code、Antigravity / Gemini 共用同一套 skill、规范、记忆；
-- **人在环内 + 无人值守双模式**：开发者本地用 slash 命令，禅道需求可从平台直接触发 AI 开发到 MR。
-
----
-
-# 二、资产全景
-
-## 2.1 目录职责
-
-| 路径 | 角色 | 是否入库 |
-|---|---|---|
-| `CLAUDE.md` | **AI 开发宪法**：14 章架构说明 + 强制规范（组件、hooks、Service、E2E、输出契约） | 是 |
-| `GEMINI.md` | 指针文件：强制指向 `CLAUDE.md`，让 Gemini/Antigravity 遵守同一规范 | 是 |
-| `ai/skills/` | 8 个项目自定义技能（`hjerp-*`），每个含 `SKILL.md` + `references/` + `scenarios/` | 是 |
-| `ai/memory/` | **团队共享记忆库**：约 140 个记忆文件 + `MEMORY.md` 索引 | 是 |
-| `ai/config/` | `claude-settings.json`（权限/hooks 模板）、`mcp.json`（飞书 MCP） | 是 |
-| `ai/webhook/` | 无人值守开发网关：`webhook-server.js` 单文件 **7691 行**，含 E2E、验收、度量、修复子模块 | 是 |
-| `ai/playwright/` | `auto-login.js`（SSO token 复用）、`fetch-prototype.js`（原型抓取）、`helpers.js` | 是 |
-| `ai/scripts/` | 飞书图片、腾讯/企微文档、禅道需求、记忆冲突解决脚本 | 是 |
-| `ai/setup.js` | 一键初始化：跨平台建链接、迁移个人记忆、装 git hooks、注册 MCP | 是 |
-| `.claude/` | Claude Code 发现目录：skill/settings 链接 + 个人 `settings.local.json` | **忽略** |
-| `.agents/` | Antigravity 发现目录：`AGENTS.md` 行为规范 + `rules/` + `skills/` 链接 | **忽略** |
-| `.gemini/` | Gemini 发现目录：skills 链接 | **忽略** |
-| `.apifox/` | Apifox 项目绑定、AI 分支索引（`ai-branches.json`） | 部分 |
-| `.codebuddy/` | 本机 AI 会话记忆与 plans（按天归档） | 忽略 |
-| `docs/prompt/` | **每个开发者的提示词日志**：需求原文 + 各阶段执行记录 + 沉淀经验 | 是 |
-| `docs/dev/` | 交接文档：需求要点、实现概览、TODO、风险、人工验收清单 | 是 |
-| `docs/e2e/ai/` | E2E 用例（`story-{禅道ID}.spec.js`）+ 自研 runner | 是 |
-| `docs/design/` | 体系设计文档（如"任务结构化改造"） | 是 |
-
-## 2.2 规模数字（可直接用于简历）
-
-| 指标 | 数值 |
-|---|---|
-| 自定义 Skill | 8 个（`hjerp-*`），另有 8 个 Apifox 官方 skill 通过 `skills-lock.json` 锁定版本 |
-| 团队记忆 | 约 140 个记忆文件，索引 144 行 |
-| 开发网关 | 单文件 7691 行，覆盖任务编排、E2E、验收、自愈、度量 |
-| E2E 用例 | 17 份需求级 spec |
-| 交接文档 | 27 篇 |
-| 提示词日志 | 173 篇（按人归档） |
-| 规范条目 | `CLAUDE.md` 14 章，单章含数十条强制约束 |
-
----
-
-# 三、五层能力模型（讲给面试官的骨架）
-
-```
-L5 质量门禁   verify(L1 静态/L2 浏览器) · E2E 七维标准 · spec-audit · acceptance-check · 自愈一轮
-L4 执行编排   人在环内: hjerp-dev-squad 五角色四阶段
-              无人值守: webhook 网关(方案评估 → 人工决策 → 开发 → 验收 → 提交)
-L3 团队记忆   ai/memory 索引 + 单条记忆 + 沉淀原则 + 合并冲突脚本
-L2 技能层     9 个 hjerp-* skill: 开发/审查/列表页生成/重构/翻译/提交信息/冲突解决/Web 标准
-L1 规范层     CLAUDE.md(14 章) + GEMINI.md 指针 + .agents/rules
-```
-
-一句话串起来：**规范约束质量下限，技能固化最佳实践，记忆避免重复踩坑，编排放大产能，门禁兜住底线，度量证明收益。**
-
----
-
-# 四、核心机制详解
-
-## 4.1 单一来源 + 链接分发（工程化基础设施）
-
-`ai/setup.js` 解决的是"配置漂移"问题：如果每个工具各存一份 skill/规范，改一处忘一处。
-
-```js
-// 跨平台链接策略
-macOS/Linux : symlink
-Windows     : 目录 junction / 文件 hardlink（均无需管理员权限）
-```
-
-建立的链接关系：
-
-| 源（git 追踪） | 目标（工具发现路径） |
-|---|---|
-| `ai/skills/hjerp-*` | `.claude/skills/*`、`.agents/skills/*`、`.gemini/skills/*` |
-| `ai/config/claude-settings.json` | `.claude/settings.json` |
-| `ai/config/mcp.json` | `.mcp.json`（项目级 MCP） |
-| `ai/memory/` | `~/.claude/projects/<项目slug>/memory`（Claude 原生记忆目录） |
-
-自动化触发：`npm install`（prepare）→ `git pull`（post-merge hook）→ `git checkout`（post-checkout hook），全部自动跑 `setup.js`。**新增 skill 后其他人 pull 一次自动生效，无需通知。**
-
-设计原则（值得在面试里讲）：
-- **全部链接、零复制**：避免"改了源文件但工具读的是副本"；
-- **分层配置**：共享模板（链接）+ 个人覆盖（`settings.local.json`，gitignore）；
-- **记忆穿透写入**：Windows 下 memory 必须用 junction 而非 hardlink 镜像，否则 Claude 新增的记忆文件不会同步回 `ai/memory`。
-
-## 4.2 技能体系：渐进式披露（Progressive Disclosure）
-
-每个 skill 不是"一大段 prompt"，而是**分层文档**：
-
-```
-ai/skills/hjerp-dev-squad/
-├── SKILL.md                  # 入口：何时用/何时不用、阶段流程、必读清单
-└── references/
-    ├── architect.md          # 架构规范
-    ├── components.md         # 组件 API 字典
-    ├── canonical-patterns.md # 代码模板
-    ├── logic-expert.md       # 逻辑编码规范
-    ├── qa-expert.md          # QA 流程
-    └── scenarios/            # list-page / form / detail-view / dashboard / refactor / long-task
-```
-
-关键设计：**`SKILL.md` 只放触发条件和流程，细节按需 Read**，避免一次性塞满上下文。每个 Phase 都有 `[!CRITICAL]` 必读清单，且要求"方案输出中引用文档规则编号"来证明真的读了——**用可验证的产出约束替代"请仔细阅读"这种无效提示**。
-
-8 个技能分工：
-
-| 技能 | 解决什么问题 |
-|---|---|
-| `hjerp-dev-squad` | 多角色协同：架构师 → UX/UI + 逻辑 → API → QA |
-| `hjerp-review` | 提交前 diff 审查：项目规范 + 阿里 open-code-review 维度，行级评论分级 |
-| `hjerp-gen-list` | 列表页生成器："骨架模板 + 完形填空"，占位符替换生成 CRUD 页 |
-| `hjerp-to-setup` | Options API → `<script setup>` 无损重构，含语法映射表 |
-| `hjerp-translate` | 硬编码中文 → `$t` 三 段式 i18n key，输出录入清单 |
-| `hjerp-gen-msg` | 从 git diff 生成 Conventional Commits，支持多标题拆分 |
-| `hjerp-merge-resolve` | 解决 `ai/memory/MEMORY.md` 跨分支合并冲突（内容级并集判定） |
-| `hjerp-modern-web-guidance` | 页面层自建结构的 a11y/图片/表单语义标准检索（版本锁定 `1.0.1`） |
-
-## 4.3 Dev Squad：把"一个 AI"拆成"一个团队"
-
-四阶段流水线，主代理做 Orchestrator：
-
-| Phase | 角色 | 输入 | 输出 |
+| 名词 | 项目里的位置 | 类比 | 作用 |
 |---|---|---|---|
-| 1 架构 | Architect | 需求 / 飞书文档 / 原型 | 场景识别、文件清单、组件树、hooks 接线图、风险 |
-| 2 开发 | UX/UI + Logic（交替） | 方案 | `.vue` + `hooks` + `config.js` |
-| 3 联调 | API Specialist | 代码 + Service 结构 | Service 封装、数据通路 |
-| 4 验收 | QA | 变更文件 | Playwright 测试报告 + lint + 修复记录 |
+| **AI 工具** | Claude Code / Antigravity / Cursor / Copilot | 新来的实习生 | 帮你写代码，但它**不了解项目** |
+| **规范（Rules）** | 根目录 `CLAUDE.md` | 员工手册 | 每次会话必读：「代码必须这么写」 |
+| **Skill** | `ai/skills/hjerp-*/SKILL.md` | 标准作业流程（SOP） | 一件事按哪几步做；在 Claude Code 里就是一个 `/hjerp-xxx` 指令 |
+| **Memory** | `ai/memory/*.md` + `MEMORY.md` 索引 | 交接班笔记 | 以前踩过什么坑、怎么绕；**按需检索，不是全读** |
+| **机械配置** | `ai/config/*.json` | 门禁卡权限 | AI 被允许跑哪些命令、能用哪些外部工具 |
 
-两个细节很关键：
-- **场景自动识别**：先判断是列表页/表单/详情/看板/重构/长任务，再加载对应 `scenarios/*.md` 增量规则，避免"通用规范套所有页面"；
-- **QA 自动接力**：明确写"Phase 4 是自动接力，不是等用户催"，列表页变更必须跑 12 项标准用例（TC-01~12）。
+**一句话**：`CLAUDE.md` 管「必须怎样」，skill 管「按什么步骤」，memory 管「别再踩坑」，config 管「能干什么」。
 
-## 4.4 团队记忆库：让 AI 不重复踩同一个坑
+> 新手最容易犯的错：把「这个组件要传 `checkedRecord`」写进 memory。
+> memory 是**按需读**的，AI 可能根本不翻；**硬约束要写进 `CLAUDE.md`** 才会每次生效。
 
-`ai/memory/` 的组织方式：
+---
 
-```
-MEMORY.md                  # 索引：一行一条，链接 + 一句话摘要
-ai-pitfall-patterns.md     # 9 大类高频错误（组件/语法/数值/Hooks/状态/Service/UI/路由/工具）
-vue27-vmodel-arg-silent-downgrade.md
-hj-table-checked-record-pattern.md
-...（约 140 条）
-```
+## 2. 配置全景
 
-单条记忆带 front-matter（`name` / `description` / `type` / `originSessionId`），可追溯来源。
-
-三条治理规则（面试可讲）：
-1. **沉淀原则**：只记"共性经验"（组件陷阱、hooks 规律、通用模式），不记具体业务功能问题——避免记忆库变成流水账；
-2. **按需加载**：会话开始只读索引，命中相关领域才读正文，控制上下文成本；
-3. **冲突解决工程化**：`MEMORY.md` 每次跨分支合并必冲突，于是写了 `memory_merge_resolve.js` 做内容级并集判定 + 行尾（CRLF/LF）检查 + 转义损坏兜底，并封装成 skill。
-
-## 4.5 无人值守 Webhook 管线（最有含金量的部分）
-
-### 时序
+### 2.1 唯一真相源 + 链接机制
 
 ```
-平台(禅道增强)                    网关 :3800
-   │ POST /claude/develop            │
-   ├────────────────────────────────►│ 建分支 feature/dev/ai/{需求ID}
-   │◄──── { taskId, status } ────────┤
-   │                                 │ ① 方案评估（claude -p，读需求+规范+记忆）
-   │◄── evaluating + 方案全文 ────────┤    每 30s 回调 progress
-   │ POST /claude/evaluate           │
-   │  action=agree|modify|terminate  │
-   ├────────────────────────────────►│ ② agree → 开发（Dev Squad）
-   │◄── 每 30s progress ─────────────┤
-   │                                 │ ③ 终局验收 → ④ 自愈一轮 → ⑤ commit+push
-   │◄── completed / failed ──────────┤
+        ai/                        （进 git，全团队共享，唯一真相源）
+        ├── config/claude-settings.json  ──链接──►  .claude/settings.json      权限 + hook
+        ├── config/mcp.json              ──链接──►  .mcp.json                  飞书 MCP
+        ├── skills/hjerp-xxx/            ──链接──►  .claude/skills/hjerp-xxx   你的 /hjerp- 指令
+        │                                ──链接──►  .agents/skills/hjerp-xxx   Antigravity
+        └── memory/                      ──链接──►  ~/.claude/projects/<项目>/memory  AI 长期记忆
 ```
 
-### 关键工程决策
+三个必须记住的结论：
 
-| 问题 | 方案 |
-|---|---|
-| AI 改坏主分支 | `git worktree add -b feature/dev/ai/{id}` 隔离，产物只在 worktree |
-| 并发打爆机器 | `MAX_CONCURRENT = 3` + 内存队列，排队返回 `queuePosition` |
-| 长任务挂死 | watchdog：空闲超时 `IDLE_LIMIT_MS` + 绝对超时 `ABSOLUTE_LIMIT_MS` |
-| 进度不可见 | 解析 Claude 会话转录（`~/.claude/projects/<slug>/*.jsonl`）实时算进度，30s 覆盖式回调 |
-| 上下文丢失/续跑 | 记录 `sessionId` + `--resume`；`claude -p` 只输出最后一条消息，方案正文需从转录恢复 |
-| 调试要污染 master | `WEBHOOK_ENV=local` 本地模式：worktree 基于本地当前分支，不 commit/push |
-| 平台侧对接 | `callbackUrl` 主动推送 + `GET /claude/tasks/:id` 轮询兜底 |
+- **改 AI 行为 → 改 `ai/`**，改完立刻生效，不用重启（链接是实时指向的）。
+- **改 `.claude/` 等于改快捷方式**，白干，而且别人拿不到（`.claude` / `.agents` / `.gemini` / `.mcp.json` 都在 `.gitignore` 里）。
+- 「别人的配置我没同步到」→ 答案永远是 `git pull` + `node ai/setup.js`，不是找人拷文件。
 
-### 状态机
+### 2.2 四层配置，别放反
 
-`evaluating`（方案评审，不占队列）→ `developing` → `completed` / `failed`；排队态 `queuePosition`。
+| 层 | 文件 | 回答的问题 | 谁能改 | 进 git |
+|---|---|---|---|---|
+| 规范 | `CLAUDE.md` | 代码必须怎么写 | 负责人，慎改 | ✅ |
+| 流程 | `ai/skills/*/SKILL.md` | 一件事按什么步骤做 | 谁沉淀谁加 | ✅ |
+| 经验 | `ai/memory/*.md` | 以前踩过什么坑 | 任何人 | ✅ |
+| 机械配置 | `ai/config/*` | AI 能执行什么命令 | 谨慎（影响安全） | ✅ |
+| 个人覆盖 | `.claude/settings.local.json` | 我本机才需要的权限 | 你自己 | ❌ |
 
-## 4.6 结构化计划 `plan.json` + 验收对账
+**个人权限写 `settings.local.json`**，别去改共享模板给全团队添堵。
 
-AI 在评估阶段除了方案正文，还要输出一个 ```plan 代码块（schema v1）：
+### 2.3 8 个团队 Skill（`/hjerp-` 联想）
 
-```json
-{
-  "complexity": "medium",
-  "acceptance": [
-    { "id": "A1", "desc": "列表新增异常筛选项，选中后按值刷新", "type": "ui",
-      "route": "/sales/xxx", "files": ["src/views/sales/xxx/index.vue"] }
-  ],
-  "files": [{ "path": "src/views/sales/xxx/index.vue", "action": "modify", "reason": "新增筛选与列" }],
-  "subtasks": [{ "id": "S1", "title": "Service 补参数", "dependsOn": [] }]
-}
-```
-
-价值：
-- **可核对**：`acceptance-check.js` 把 `files/route/api` 与实际 `git status`、`change-map`、用例标题做**确定性匹配**，零 token 算出覆盖率；
-- **不阻断**：未覆盖项只回传，不改变提交门禁，避免"为了指标造假"；
-- **可降级**：解析失败自动回退到"正则抠文件清单"旧路径，不阻塞任务。
-
-## 4.7 质量门禁：三层拦截
-
-### L1 静态校验（必跑，0 token）
-计划文件比对 → import 引用完整性 → 项目规范（Element 原生组件、`v-model:xxx`、行数上限等）→ 字段清单对齐。
-
-### L2 浏览器验证（环境允许才跑）
-- `auto-login.js` 复用 SSO token；
-- 页面可导航 + `#app` 非空；
-- **控制台红线**：`pageerror` + `console.error`（带噪声白名单）；
-- **样式一致性**：`visual/checker.js` + `tokens.json` 扫描字号档位、色板、行高、控件高度、主色、横向溢出（约 40ms/页）；
-- 截图存档到 `.ai-tmp/` 供人工复核。
-
-### E2E 用例标准（七维，防止"把人工步骤抄一遍"）
-
-| 维度 | 要求 |
-|---|---|
-| D1 变更面 | 每个改动路由至少 1 条正向用例 |
-| D2 字段契约 | 每个新增/变更字段至少 1 条 payload 断言 |
-| D3 业务规则 | 锁定/互斥/兜底/必填/长度/权限各 1 条 |
-| D4 回显与重入 | 保存后重开/刷新值正确 |
-| D5 边界 | 空值、超长（200/201）、临界 |
-| D6 反向断言 | 形态 A 不得提交 B 字段 |
-| D7 异常与权限 | 无权限不渲染、失败有提示 |
-
-数量下限：`N ≥ max(6, 变更面 × 2 + 硬规则数)`。并配 `spec-audit.js` 做静态审计（检查是否命中各维度关键词），结论不阻断。
-
-### 自愈
-验收发现 high 级问题 → 带差异清单让 AI 修一轮 → 重新验收；仍失败才判定 failed。**只给一轮**，防止无限烧 token。
-
-三种 E2E 档位（`pipeline-flags.json` 单一开关，任务启动时读取）：
-- `off`：不注入验收段，零额外成本；
-- `smoke`：网关代跑浏览器冒烟，AI 零产出；
-- `manual`（当前默认）：冒烟照跑做门禁，用例落盘但不执行，平台按需触发；
-- `full`：AI 落盘并跑 Playwright 回传 `test-report`。
-
-## 4.8 效能度量
-
-`claude-metrics.js` 直接解析 Claude 会话转录，不需要改造调用方式：
-
-| 指标 | 口径 |
-|---|---|
-| 净工时 | 转录首条 → 末条时间戳 |
-| Token | 累计 `message.usage`（input/output/cache） |
-| 成本 | tokens × 单价表（Sonnet 档：3 / 15 / 3.75 / 0.3 USD per 1M） |
-| 产出 | 去重文件数、工具调用次数、轮次 |
-| 进度 | 进行中转录 + 任务看板完成率 + 方案文件 vs 实际改动比 |
-
-这解释了"AI 到底省了多少人天、花了多少 token"——**面试里能拿出成本数据的人，和只会说"提效明显"的人，完全不是一个层级**。
-
-## 4.9 外部资料接入（AI 的"感官"）
-
-AI 拿不到需求就会瞎编，所以每条输入链路都做了专门处理：
-
-| 来源 | 方案 | 为什么不能直接用浏览器抓 |
+| 指令 | 什么时候用 | 备注 |
 |---|---|---|
-| Apifox | `apifox` CLI（`endpoint get/list`） | SPA，抓 HTML 只有空壳；另有 8 个官方 skill 锁定版本 |
-| 飞书文档 | MCP `lark-mcp`：`wiki_v2_space_getNode` → `docx_v1_document_rawContent` | 正文图片会变成 `image.png` 占位，需配套脚本下载 |
-| 腾讯/企微文档 | `ai/scripts/qqdoc_fetch.js`（递归子文档） + `qqdoc_login.js` 扫码 | canvas 渲染，WebFetch 拿不到正文 |
-| 原型（CoDesign/Axure/蓝湖） | `ai/playwright/fetch-prototype.js` 双通道：拦截接口 JSON + 渲染后提取文本/热区，`--crawl` 翻页 | 纯 JS 渲染 SPA，且字段/按钮/跳转藏在原型里 |
-| 禅道需求 | `ai/scripts/zentao_story.js` | 需要登录态 |
+| `/hjerp-dev-squad` | 新页面 / 重构 / 多文件联动需求 | 最重、能力强；**小改动别用**（要顺序读一堆 references，又慢又贵） |
+| `/hjerp-gen-list` | 要一个「查询+表格+分页+弹窗增删改」列表页 | 骨架模板 + 完形填空 |
+| `/hjerp-to-setup` | 老 Options API 组件 → `<script setup>` | 无损重构 |
+| `/hjerp-review` | 提交前自查 diff | 规范 + bug + 安全 + 性能 |
+| `/hjerp-translate` | 硬编码中文 → `$t()` 国际化 | 3 段式 key 命名 |
+| `/hjerp-gen-msg` | 根据 diff 生成 commit message | **只生成，不替你提交** |
+| `/hjerp-merge-resolve` | `ai/memory/` 合并冲突 | 该目录几乎每次跨分支合并都冲突 |
+| `/hjerp-modern-web-guidance` | 页面层自建结构（a11y / 图片 / 表单语义） | 严禁用它替换 hj 组件 |
 
-还有一条很实用的规则：**读取到的原型截图必须逐张 Read 查看**，禁止只看文本猜 UI。
-
-## 4.10 上下文工程与交付契约
-
-- **任务看板**：`.ai-tmp/task-<禅道ID>.md`，按任务隔离，避免多任务分支合并冲突；禁止用仓库根 `task.md`；
-- **临时产物**：统一 `.ai-tmp/`（gitignore），禁止硬编码 `/tmp`（Windows 会解析到盘根）；
-- **输出契约**：交付末尾必须输出结构化块，供平台解析入库：
-  - `api-inventory`（接口清单：method/url/字段/状态 `guessed|documented|integrated`）
-  - `change-map`（路由与功能入口影响面，`e2e` 无覆盖填 null）
-  - `test-report`（E2E 报告原样粘贴）
-  - 【人工验收清单】【人工配合事项】（权限/菜单/配置/接口）
-- **交接文档**：`docs/dev/{日期}-{需求ID}-{标题}.md`，面向"换环境接手的开发者或其他 Agent"；
-- **提示词日志**：`docs/prompt/{开发者}/`，记录需求原文 + 每阶段执行 + 踩坑 + 沉淀，既是复盘也是团队知识资产。
-
-## 4.11 Claude Code 的 hooks 与权限
-
-`ai/config/claude-settings.json`：
-
-```json
-{
-  "permissions": { "allow": ["Bash(npm run *)", "Bash(git *)", "Read", "Edit", "Write", ...] },
-  "hooks": {
-    "PostToolUse": [{ "matcher": "Edit|Write|Bash",
-      "hooks": [{ "command": "... code-review-graph update --skip-flows ..." }] }],
-    "SessionStart": [{ "hooks": [{ "command": "... code-review-graph status ..." }] }]
-  }
-}
-```
-
-作用：
-- **权限白名单**：AI 只能跑约定的命令，降低越权风险；
-- **PostToolUse**：每次改文件/执行命令后自动更新代码评审图谱，让后续 review 有跨文件上下文；
-- **SessionStart**：会话开始检查图谱状态，缺失时提示。
+> `ai/README.md` 的目录树只列了 6 个 skill，实际是 8 个；以 `ai/skills/` 实际目录为准。
 
 ---
 
-# 五、两种实际工作流（面试口述用）
+## 3. 5 分钟上手
 
-## A. 开发者在环内
+### 第一步：装依赖（自动建好所有链接）
 
-```
-需求（禅道/飞书/原型）
-  → /hjerp-dev-squad：读 CLAUDE.md + 必读 references + 团队记忆
-  → 方案（组件树/hooks/文件清单）→ 人工确认
-  → 并行编码 → API 联调
-  → 自动 QA（Playwright 12 项）
-  → /hjerp-review 审查 diff
-  → /hjerp-gen-msg 生成提交信息
-  → 人工提交
+```bash
+npm install
 ```
 
-## B. 无人值守
+`package.json` 的 `prepare` 脚本会自动执行 `husky install && node ai/setup.js`，于是 skill 链接、settings 链接、memory 链接、git hook（`git pull` / `checkout` 后自动重跑 setup）全部就位。
 
+怀疑链接不对时单独补跑：
+
+```bash
+node ai/setup.js
 ```
-禅道需求 → 平台提交 /claude/develop
-  → 网关建 worktree + AI 出方案 → 人工 agree/modify
-  → AI 开发 → L1/L2 验收 → 自愈一轮
-  → 自动 commit + push → 回调平台 → 删除 worktree
-```
 
----
+**验收标准**：结尾打印 `🎉 配置完成！所有链接验证通过。`；出现 `❌ xxx 链接异常` 就是没配好。
 
-# 六、简历怎么写
+### 第二步：选一个工具打开项目
 
-## 6.1 项目描述（可直接用）
-
-> **ERP 前端 AI 工程化体系**（Claude Code / MCP / Playwright / Node.js）
-> 为 5600+ 文件的 Vue 2.7 大型 ERP 建设 AI 编程基础设施：统一规范与技能库、团队共享记忆、多角色协同开发流程、无人值守开发网关与质量门禁。
-> 参与/负责 XX 模块，AI 辅助开发覆盖率达 XX%，需求交付周期由 X 天降至 Y 天。
-
-## 6.2 职责 bullet（按你实际参与度挑选，别全写）
-
-- 参与建设**单一来源的 AI 配置体系**：以 `ai/` 为唯一真相源，通过跨平台 symlink/junction 分发到 Claude Code、Antigravity、Gemini，`npm install` / `git pull` 自动注册，消除多工具配置漂移。
-- 参与设计**分层技能库**：将项目组件库用法、hooks 接线、Service 规范、页面模板沉淀为 8 个 Skill，采用"入口文档 + references 按需加载"控制上下文成本。
-- 参与建设**团队记忆库**（约 140 条）：索引化组织高频踩坑经验，建立"只沉淀共性经验"的治理原则，并配套合并冲突自动解决脚本。
-- 参与**无人值守开发网关**：实现方案评估 → 人工决策 → 开发 → 验收 → 自愈 → 提交的完整链路，支持 worktree 隔离、并发队列、30s 进度回调与中断恢复。
-- 参与**质量门禁体系**：L1 静态校验（计划比对/import 完整性/规范）+ L2 浏览器校验（控制台红线/设计系统样式扫描）+ 七维 E2E 用例标准，high 级问题自愈一轮。
-- 参与**AI 效能度量**：解析会话转录统计净工时、Token、成本、改动文件与轮次，为 AI 投入产出提供可量化依据。
-- 参与**外部资料接入**：Apifox CLI、飞书 MCP、腾讯/企微文档脚本、原型无头浏览器抓取，解决"AI 拿不到需求就瞎编"的根因。
-- 参与**交付契约设计**：接口清单、变更影响面、E2E 报告、人工验收清单的结构化输出，让 AI 产出可被平台解析入库与追踪。
-
-## 6.3 可用的真实量化数据
-
-| 指标 | 数值 |
+| 工具 | 自动读到什么 |
 |---|---|
-| 网关代码量 | 7691 行（单文件，含 E2E/验收/度量子模块） |
-| 技能数 | 8 个自定义 + 8 个 Apifox 官方 |
-| 记忆条目 | 约 140 条 |
-| 需求级 E2E 用例 | 17 份 |
-| 交接文档 / 提示词日志 | 27 篇 / 173 篇 |
-| 并发与回调 | 3 并发、30s 进度推送、1 轮自愈 |
+| Claude Code | `CLAUDE.md`（规范）+ `.claude/skills`（指令）+ `.claude/settings.json`（权限）+ memory |
+| Antigravity / Gemini | `GEMINI.md`（指向 `CLAUDE.md`）+ `.agents/AGENTS.md`、`.agents/rules` + skills |
+| Copilot / Cursor | 只能用 `CLAUDE.md` 的内容，需自己指过去，本项目未自动化 |
 
-## 6.4 关键词（简历/自我介绍埋点）
+### 第三步：自检清单（30 秒）
 
-`Context Engineering`、`Prompt Engineering`、`Agent Orchestration`、`Multi-Agent Collaboration`、`Eval & Guardrails`、`AI-assisted Code Review`、`MCP (Model Context Protocol)`、`Playwright E2E`、`Worktree Isolation`、`Token Cost Optimization`。
+| 检查项 | 期望 |
+|---|---|
+| `.claude/settings.json` | 是链接（`ls -l` 看到 `-> ../ai/config/claude-settings.json`） |
+| `.claude/skills/` | 含 `ai/skills` 下全部 8 个 `hjerp-*` |
+| `.mcp.json` | 是链接，指向 `ai/config/mcp.json` |
+| `~/.claude/projects/<slug>/memory` | 是链接，指向 `ai/memory` |
+| `.git/hooks/post-merge` | 内容含 `ai/setup.js` |
+| 输入 `/hjerp-` | 能联想出 6 个以上团队指令 |
 
----
+### 常见症状 → 原因
 
-# 七、面试问答（按被问概率排序）
+| 症状 | 处理 |
+|---|---|
+| `/hjerp-xxx` 联想不出来 | `node ai/setup.js`；仍无则检查 `SKILL.md` frontmatter 是否有 `name` / `description` |
+| 改了 `ai/config/claude-settings.json`，AI 还在问权限 | `.claude/settings.json` 被编辑器存成了真文件，跑 `node ai/setup.js` 重建 |
+| AI 完全不提项目规范 | 工具没读到 `CLAUDE.md`：确认在**项目根目录**启动；Antigravity 走 `GEMINI.md` |
+| 飞书 MCP 用不了 | `.mcp.json` 不是链接 / 没 `npm install`；MCP 需能联网拉 `npx @larksuiteoapi/lark-mcp` |
+| 每条命令卡一下又没输出 | `settings.json` 的 hook 在调 `code-review-graph`（未安装时静默失败，`\|\| true` 吞掉），属已知噪音 |
 
-**Q1：这和直接用 Copilot / Cursor 有什么区别？**
-Copilot 解决"这一行怎么写"，这套解决"一个需求怎么被稳定交付"：规范约束产出形态、技能固化最佳实践、记忆避免重复犯错、门禁保证不退化、度量证明收益。本质是把 AI 从"补全工具"变成"可管理的生产资源"。
+### 需要重新跑 `setup.js` 的场景
 
-**Q2：Skill 和一段长 Prompt 有什么区别？**
-三点：① 分层按需加载，不一次性占满上下文；② 有触发条件（何时用/何时不用），避免滥用；③ 可被多工具共享、可版本管理、可被 slash 命令调用。长 Prompt 是一次性的，Skill 是资产。
+- 新增了一个 skill **目录**（如 `ai/skills/erp-xxx/`）
+- Windows 下往已有 skill 新增了文件
+- 换电脑 / 重装依赖后（git hook 是 `npm install` 时装进 `.git/hooks/` 的，不进 git）
 
-**Q3：怎么保证 AI 产出符合项目规范？**
-不靠"请遵守规范"，靠三道硬约束：① `CLAUDE.md` 写成可判定的规则（禁用原生 Element、`v-model:xxx` 禁止、表尾 `showFooter` 必须动态绑定）；② 方案/代码产出必须引用规范文档编号；③ 提交前 `/hjerp-review` + L1 静态校验兜底。
-
-**Q4：记忆库会不会越写越乱、越写越贵？**
-会，所以有三条治理：只记共性经验（不记业务流水账）、索引 + 按需加载（不全文注入）、冲突脚本保证合并正确。另外记忆是"经验"不是"事实源"，涉及当前状态的结论仍要读代码验证。
-
-**Q5：无人值守怎么保证质量？**
-分层：静态校验（确定性、0 token）→ 浏览器冒烟（渲染/接口/控制台）→ E2E 七维用例 → 自愈一轮 → 门禁（fail 阻断或 warn 观察）。同时承认边界：**能证明"方案说的事都做了"，不能证明"方案就是需求要的"**——所以保留人工决策点和人工验收清单。
-
-**Q6：怎么防止 AI 改坏代码 / 越权操作？**
-① worktree 隔离，主分支不受影响；② 权限白名单限制可执行命令；③ 只允许在 `.ai-tmp/` 写临时产物；④ 验收不通过不允许 commit；⑤ 自愈只给一轮，防止反复试错扩大改动面。
-
-**Q7：E2E 用例怎么保证不是"把人工步骤抄一遍"？**
-用七维覆盖标准 + 数量下限公式 + `spec-audit` 静态审计。历史教训是 AI 按"最小人工步骤"写了 6 条却漏了回显、边界、反向断言，所以标准里明确"写操作必须有数据层断言"。
-
-**Q8：Token 成本怎么控制？**
-① 确定性检查优先（L1 零 token）；② 自愈只一轮；③ 渐进式披露减少上下文；④ 长任务支持 `--resume` 复用会话；⑤ E2E 分档（off/smoke/manual/full），日常用 manual 不跑全量；⑥ 用 metrics 监控 tokens/task，异常任务可定位。
-
-**Q9：Claude、Gemini、Cursor 怎么统一？**
-`ai/` 单一来源 + 链接分发。Claude 走原生 skill 发现；Gemini/Antigravity 走 `GEMINI.md` 指针 + 项目级 skill 链接；Cursor/Copilot 通过规则文件指向 `CLAUDE.md`。
-
-**Q10：如果让你从 0 搭一套，你会怎么做？**
-先立规范（可判定的规则）→ 再做最小技能（列表页模板，收益最快）→ 然后记忆库（从真实踩坑开始，不要预写）→ 最后才做自动化和门禁。顺序反了会得到一堆没人用的提示词。
-
-**Q11：最大的坑是什么？**
-三个真实坑：① 工具各存一份配置导致"改了不生效"；② `MEMORY.md` 每次合并必冲突，人工看冲突标记取一侧会丢条目；③ `claude -p` 只输出最后一条消息，方案正文会丢，必须从会话转录恢复。
+> 结论：**加/改 skill 后手动跑一次 `node ai/setup.js` 是最稳的习惯**，别完全依赖 `git pull` 自动同步。
 
 ---
 
-# 八、可改进点（面试展示批判性思维）
+## 4. AI Coding 工作流
 
-| 问题 | 现状 | 建议 |
+### 4.1 总流程（记住这张图就够）
+
+```
+需求（禅道/飞书/腾讯文档/口头）
+   ↓ ① 拿资料：读文档、抓原型、查 Apifox（禁止 WebFetch 硬抓）
+   ↓ ② 读上下文：CLAUDE.md 规范 + ai/memory/MEMORY.md 索引（挑 1~2 篇）
+   ↓ ③ 选 Skill：小改动=普通对话；页面级需求=/hjerp-dev-squad 等
+   ↓ ④ 出方案：场景识别 → 受影响文件 → 组件树 → Hooks 接线 → 风险
+   ↓ ⑤ 编码：UX/UI + 逻辑 → Service/接口
+   ↓ ⑥ 自测：QA 自动接力（Playwright + lint 只跑变更文件）
+   ↓ ⑦ 审查：/hjerp-review（High 必修、Low 丢弃）
+   ↓ ⑧ 交付：/hjerp-gen-msg 生成提交信息 → 你自己确认后提交
+   ↓ ⑨ 沉淀：新坑写 ai/memory/ + MEMORY.md 追加一行
+```
+
+### 4.2 按任务类型选路径
+
+| 任务 | 用什么 | 为什么 |
 |---|---|---|
-| 任务状态存内存 | 网关重启任务全丢，worktree 残留无法续跑 | 落盘 SQLite/JSON + 启动恢复 |
-| 并发固定 3 | 挂起任务会占满槽位直到 watchdog | 按任务复杂度动态配额 |
-| 方案批评者未落地 | 设计文档提到 critic，代码中未见实现 | 先做"事实核验"（接口/Schema 是否存在）再扩 |
-| MCP 凭据在配置文件中 | `ai/config/mcp.json` 含飞书 app 凭据 | 改环境变量注入 + 密钥管理，历史提交轮换 |
-| 记忆库规模增长 | 约 140 条，检索靠索引人工判断 | 加标签/向量检索 + 定期归档过期条目 |
-| Windows 链接差异 | junction/hardlink 与 symlink 行为不完全一致 | 统一用 setup.js 自检 + CI 校验链接完整性 |
+| 改个按钮文案 / 调常量 / 改样式 | **普通对话** | 拉起 dev-squad 要顺序读一堆 references，成本高、耗时长 |
+| 新页面 / 重构 / 多组件联动 | `/hjerp-dev-squad` | 需要方案设计 + 多角色协作 + 质量验收 |
+| 标准 CRUD 列表页 | `/hjerp-gen-list` | 黄金模板 + 填空，产出稳定 |
+| 老组件现代化 | `/hjerp-to-setup` | 有语法映射表，避免漏 method/watch |
+| 提交前 | `/hjerp-review` + `/hjerp-gen-msg` | 先查问题，再写提交信息 |
+| 硬编码中文 | `/hjerp-translate` | 强制 3 段式 key、优先复用既有 key |
+| memory 冲突 | `/hjerp-merge-resolve` | 有脚本按内容并集判定，别手改冲突标记 |
+
+### 4.3 `/hjerp-dev-squad` 四阶段（核心工作流）
+
+| Phase | 角色 | 必读文档（**强制，不可跳过**） | 产出 |
+|---|---|---|---|
+| 1 架构师 | 方案设计 + 场景识别 | `architect.md`、`components.md`、`canonical-patterns.md` + `scenarios/*.md` | Implementation Plan + `.ai-tmp/task-<需求ID>.md` 看板 |
+| 2 UX/UI + 逻辑 | 并行开发 | `ux-ui.md`、`logic-expert.md`、`components.md`、`canonical-patterns.md` | `.vue` + hooks + `config.js` |
+| 3 API | 接口联调 | `api-specialist.md` | Service 文件更新 |
+| 4 QA | 质量验收（**自动接力**） | `qa-expert.md`（列表页再读 `list-page-qa-test.md`） | 测试报告 + lint 结果 + 修复记录 |
+
+三条铁律：
+
+1. **先读文档，再写代码**。本项目有大量自定义组件封装与命名约定，不读就写 = 100% 返工。
+2. **Phase 4 必须自动接力**，不能等用户催；代码改完就进 QA。
+3. **Phase 1 不完成不进 Phase 2**；方案是后续所有工作的地基。
+
+Phase 1 的「场景识别」会自动装载特化规则：重构 / 新增列表页 / 新增表单 / 详情页 / 数据看板 / 导入导出长任务。
+
+### 4.4 资料获取：这些链接不能直接抓
+
+| 资料类型 | 正确姿势 | 原因 |
+|---|---|---|
+| 飞书文档 / Wiki | 飞书 MCP：`wiki_v2_space_getNode` → `docx_v1_document_rawContent`；图片用 `node ai/scripts/feishu_doc_images.js "<URL>"` | `rawContent` 会丢图，只剩占位 |
+| 腾讯 / 企微文档 | `NODE_PATH=$(pwd)/node_modules node ai/scripts/qqdoc_fetch.js "<URL>" [--depth=2]` | 正文是 canvas 渲染，WebFetch 只能拿到空壳 |
+| 原型（CoDesign / Axure / 蓝湖） | `NODE_PATH=$(pwd)/node_modules node ai/playwright/fetch-prototype.js "<URL>" [--crawl] [--code=1234]` | 纯 JS SPA，必须无头浏览器渲染后提取 |
+| 禅道需求 | `node ai/scripts/zentao_story.js "<URL>"` | — |
+| Apifox 接口文档 | `apifox endpoint get <id> --project <projectId>`（CLI） | Apifox 是 SPA，**严禁 WebFetch/curl 抓 HTML** |
+
+**抓到的东西必须真看**：原型/设计图的截图要逐张 Read，再翻译成交互规格；否则 UI 细节全靠猜。
+
+**优先级（冲突时）**：需求文档（字段数据） > 公共组件（组件表现） > 设计图（视觉布局） > 自行判断。
+
+### 4.5 写好提示词（新手收益最高的一件事）
+
+差的提问：
+
+```
+帮我写一个列表页
+```
+
+好的提问（给上下文 + 给资料 + 给约束 + 说清验收）：
+
+```
+用 /hjerp-gen-list 生成「PO 发票监控」列表页。
+需求文档：https://xxx.feishu.cn/docx/xxxx
+接口文档：https://app.apifox.com/link/project/2362453/apis/api-12345
+约束：只用 @/components/hj 组件；Service 放 src/service/finance/；列配置抽到 config.js
+验收：查询/重置/分页/导出/批量删除可用，eslint 0 error
+```
+
+四条通用技巧：
+
+1. **给链接，别复述**：文档/原型/接口直接甩链接，让工具按标准动作去抓。
+2. **说清「不做」**：如「不要改 `src/components/hj/`」「不要新增依赖」。
+3. **要求先出方案再动手**：复杂需求先要 Implementation Plan，确认后再编码。
+4. **让它自证**：要求输出「引用了哪条规范 / 哪篇 memory」，能立刻发现它在瞎编。
+
+### 4.6 无人值守管线（进阶，新人先跳过）
+
+`ai/webhook/` 是一个 3800 端口的网关：外部平台（禅道增强平台）POST 需求 → 网关建分支 `feature/dev/ai/{需求ID}` → Claude 自动出方案 → 人工 `agree/modify/terminate` → 自动开发 → 终局验收 → 自动 commit + push。
+
+**识别方式**：会话首条消息带 `【任务执行指令】` / `【禅道需求标题】` 等标记 = 管线模式，另一端**没有人**。此时纪律是：
+
+1. 禁止提问、禁止索要资料（材料已随消息给全）。
+2. 缺料就**臆测**，不阻塞：接口标 `"status": "guessed"`。
+3. 输出契约必须齐全（见 §5.7）。
+
+自己手敲对话不会触发管线模式；但看到这些标记时**别在中间插话**。
 
 ---
 
-# 九、写简历前的三个提醒
+## 5. AI 质量保障
 
-1. **区分"团队成果"和"个人成果"**：这套体系明显是多人长期迭代的产物（`docs/prompt` 按人归档、记忆带 `originSessionId`）。写"参与建设/负责其中 X 模块"比写"我设计了整套体系"更可信，也更抗追问。
-2. **准备 2~3 个能落到代码的细节**：比如"为什么 Windows 的 memory 要用 junction 不用 hardlink"、"`MEMORY.md` 冲突脚本怎么判断并集"、"L1 静态校验具体查哪几项"。能说出实现细节，可信度立刻不同。
-3. **不要泄露公司内部信息**：简历/面试里用"某跨境电商 ERP"代替公司名，别贴禅道链接、内部域名、任何 token/密钥（`mcp.json` 里的飞书凭据尤其不能出现在公开材料里）。
+思路一句话：**不指望 AI 自觉，而是用「规范 → 自测 → 审查 → 门禁」四道关把它夹住。**
+
+```
+事前：CLAUDE.md 硬约束 + memory 避坑（让 AI 不写错）
+事中：QA 自动接力（Playwright 真实浏览器 + lint）—— 让 AI 自己发现错
+事后：/hjerp-review 分级审查 + E2E 验收 + 管线门禁 —— 不合格不许提交
+兜底：人工验收清单 / 人工配合事项 —— 把 AI 做不到的明确交出去
+```
+
+### 5.1 第一道：规范层（`CLAUDE.md` 高频红线）
+
+这些是 AI 最容易写错、也是 review 必查的：
+
+| 类别 | 红线 |
+|---|---|
+| 语法 | 新组件必须 `<script setup>`，禁 Options API / Mixins；`<template>` 不能直接挂 `:key`（要放真实 DOM 上） |
+| 组件 | **禁止原生 `el-*`**，用 `@/components/hj` 的 `Table`/`Form`/`Modal`/`Pagination`/`Wrap`/`EditTable`；Element 只能用 `E` 前缀版 |
+| Hooks | `formConfig` **必须直接解构自 `useForm`**（外部自建 computed 会导致下拉永远无数据）；接线顺序 `useForm → usePagination → useFilterTag → useTable` 不可颠倒 |
+| 状态 | 表单更新必须 `setFormData({ ...formData.value, key: val })` 整体替换；严禁 `formData.value[key] = val`；严禁传部分对象（内部 `cloneDeep` 会丢字段） |
+| 接口 | Service 函数必须 `Http` 开头 + named export；每个请求显式 `baseURL`；分页参数 `page`/`rows`（不是 `pageNum`/`pageSize`）；GET 用 `{ params: data }` |
+| 交互 | 异步按钮必须 `:loading`；成功要 `useMsg()` 的 `showMsg({ msg })`（**对象参数**）；删除/批量必须 `useConfirm()` 二次确认（`confirmAsync({ content, onOk })`，**对象参数**） |
+| 体积 | 单文件 ≤ 800 行、单函数 ≤ 50 行、圈复杂度 ≤ 10、参数 ≤ 4；超长抽 hooks、配置抽 `config.js` |
+| 风格 | `eslint-config-ali`：单引号、无分号、禁 `var`、禁 `==`、禁嵌套三元；注释必须中文 |
+| 禁区 | **不得修改 `src/components/hj/`**（bug 一律页面层 props 规避）；临时产物只放 `.ai-tmp/`，禁 `/tmp` |
+
+### 5.2 第二道：记忆层（避坑清单）
+
+`ai/memory/` 有 140+ 篇，**绝不能全读**。正确姿势（`CLAUDE.md` §10）：
+
+1. 读 `ai/memory/MEMORY.md` 索引 → 按关键词挑 1~2 篇 → 只读命中的。
+2. 发现新坑 → 写 `ai/memory/<主题>.md`，并在 `MEMORY.md` **追加一行**（不要改写已有行——那是每次合并冲突的根因）。
+3. 只记**共性经验**（组件陷阱、Hooks 规律、通用模式），不记具体业务功能日志。
+4. 严禁写入密钥 / token。
+
+索引里沉淀的典型坑（举例）：`hjSelect` options 要用 `name` 字段、`useTable` 首查参数坑、`Table` 配 `name` 后插槽列必须带 `field`、axios `get` 只接受 2 参、i18n 必须 3 段式 key、Apifox 禁 WebFetch……
+
+### 5.3 第三道：QA 自动自测
+
+QA Phase 不是「写几个断言敷衍」，而是：
+
+- **确认变更范围**：`git diff --name-only HEAD` → 区分新增 / 重构 / 修改；重构必须做**新旧对比测试**。
+- **设计图还原度对照**（有设计图时优先于功能测试）：逐区域列对照表（搜索栏字段数/顺序、按钮区、表格列、弹窗布局），任何 ❌ 视为 Bug，修复后重新对照到 100%。
+- **按页面类型列测试清单**：列表页要覆盖加载/搜索/重置/分页/排序/勾选/导出/增删改/空态/错误态/FilterTag/刷新/Table `name` 规范；弹窗要覆盖新增&编辑模式、每个字段、校验、提交成功&失败、loading、取消。
+- **真跑浏览器**：Playwright（`ai/playwright/auto-login.js` 自动登录、`helpers.js` 辅助函数），环境主机**不用 localhost**：
+  - UAT `http://dev-erm.ehengjian.com:8443` / Test `http://test-erm.ehengjian.com:8443` / Pre / Prod
+  - 路由是 **history 模式、无 `#/`、统一 `/home/` 前缀**：`{baseURL}/home/{module}/{page}`
+- **lint 只跑变更文件**（禁止全局 `npm run lint` 污染无关文件）：
+  ```bash
+  git diff --name-only HEAD | grep -E '\.(vue|js)$' | xargs npx eslint --fix
+  ```
+- **发现问题自己修**，不做「报告工」。
+
+### 5.4 第四道：`/hjerp-review` 代码审查
+
+- **范围**：只审本次 diff 新增/修改的行；基准分支默认 `master`（**严禁用 `dev`**，已废弃）；支持 MR 编号 `!20979`、分支合并、指定 commit、当前改动。
+- **四组清单**：
+  - A 通用：正确性 / 安全 / 性能 / 可维护性 / 测试覆盖
+  - B 前端 Vue 2.7 专项：命名拼写、死代码、硬编码、`var`/`==`、嵌套三元、Hooks 顶层调用、不可变更新、模板纯净、XSS / `eval` / 原型链污染
+  - C 项目规范（`CLAUDE.md` 合规）：见 §5.1
+  - D 健壮性易漏项：定时器与事件监听必须解绑、递归轮询要有上限、边界值 `0`/`''`/`null`、URL 已嵌 param 勿重复放 `params`、axios `get` 只 2 参、`fetch` 先查 `res.ok`、空 `catch` 吞错、`console.log` 清理
+- **分级与降噪**：
+
+  | 级别 | 含义 | 处理 |
+  |---|---|---|
+  | High ✋ | 明确 bug、安全漏洞、资源泄漏、边界错误、严重违规 | 必须改，给修复建议 |
+  | Medium 💡 | 依赖上下文的担忧、性能/风格建议 | 报告 |
+  | Low 📥 | 疑似误报、吹毛求疵 | **默认丢弃**，避免噪音淹没重点 |
+
+- **交付**：生成 HTML 可视化报告到 `.ai-tmp/<主题>-审查报告.html` 并自动打开（红=原代码，绿=修复建议）。
+- **纪律**：关联文件只用于**确认**问题，不把关联文件里的其他问题当本次评论主体。
+
+### 5.5 E2E 自动化验收
+
+**触发**：仅当会话首条消息含 `【验收测试收尾】` 段时强制生效（由网关按开关注入）。人工任务只有你明确要求跑 E2E 才适用。
+
+设施（随分支维护，勿破坏）：
+
+| 产物 | 位置 |
+|---|---|
+| 运行器 | `docs/e2e/ai/runner.js`（自包含，无新增依赖） |
+| 用例 | `docs/e2e/ai/story-{禅道需求ID}.spec.js`（每需求一个，可回归） |
+| 报告 | `.ai-tmp/e2e-runs/story-{id}/round-N.json` 与 `latest.json` |
+
+运行器内置：全平台 2 并发文件锁（跨 worktree 共享）、单套件 15 分钟预算、失败重试 1 次（通过记 `flaky`）、失败自动截图 + dump。
+
+正式运行（**禁止改用 `npx playwright test`**，项目没装那个框架）：
+
+```bash
+E2E_LOCK_DIR="<主仓库路径>/.ai-tmp/e2e-locks" node docs/e2e/ai/story-{禅道需求ID}.spec.js
+```
+
+结果只看 stdout 的 `---E2E-RESULT---` 块或 `latest.json`。
+
+**用例质量标准**（`ai/webhook/E2E-CASE-STANDARD.md`，血泪教训：#15105 按人工步骤 1:1 抄了 6 条用例，实际漏了悬停释义、保存后重开回显、长度边界）：
+
+- 单条要求 Q1~Q5：标题是**可判定的业务结果**；写操作必须有**数据层断言**（payload / 调用次数 / 落库）；自备数据可单独重跑；失败信息说清「期望 vs 实际」；选择器优先 `data-testid` / role / 文本。
+- **七维覆盖，缺一维即不完整**：
+
+  | 维度 | 要求 |
+  |---|---|
+  | D1 变更面 | `change-map.routes` 每个路由 ≥1 条正向用例 |
+  | D2 字段契约 | 每个新增/变更字段 ≥1 条提交值断言 |
+  | D3 业务规则 | 每条硬规则（锁定/互斥/兜底/必填/长度/权限）各 1 条 |
+  | D4 回显与重入 | 保存后**重开/刷新**值与形态正确（专治前端态竞态） |
+  | D5 边界 | 空值、超长、临界（0/1/上限） |
+  | D6 反向断言 | 形态 A **不得**提交 B 字段，切走后不残留 |
+  | D7 异常与权限 | 无权限入口不渲染；接口失败有可读提示 |
+
+- 数量下限：`N ≥ max(6, 变更面数 × 2 + 硬规则数)`，且每个新增字段 ≥1 条 payload 断言。下限不是目标，不许凑「页面能打开」。
+- 禁止项：人工步骤 1:1 转译、只断 UI 可见、一条用例混验多个不相关规则、用不存在的业务 id、用 mock 规避真实接口而不声明。
+
+**修复循环（≤3 轮）**：功能 bug 修业务代码，用例问题修用例；每轮重跑全量；达上限仍失败就如实保留 `fail`。
+**红线：严禁为通过测试放宽/删除断言、跳过用例**（确需跳过要在报告 `notes` 写理由）。
+
+**报告语义**：`pass` 全绿 / `fail` 有失败 / `partial` 环境阻塞未完成全量；**不可虚报 `pass`**。
+
+### 5.6 管线开关与门禁
+
+**唯一配置入口**：`ai/webhook/pipeline-flags.json`（网关每个任务启动读一次，改完保存即对后续任务生效，无需重启）。
+
+| 开关 | 当前值 | 取值含义 |
+|---|---|---|
+| `e2eAcceptance` | `manual` | `off` 不注入收尾段、AI 不落用例不跑；`smoke` 网关代跑浏览器冒烟（AI 零 token）；`full` AI 落用例并跑 Playwright 回传报告；`manual` 网关冒烟做门禁、AI 只落盘用例不执行，完整用例由人在平台按需触发 |
+| `e2eGate` | `warn` | `fail` 报告 fail 即阻断提交；`warn` 只回传不阻断（新规则观察期） |
+| `caseAutoRepair` | `false_positive` | 失败后自动修复策略：`off` / `false_positive`（只自动修用例写法问题，真缺陷只回传结论）/ `all`（真缺陷也自动改业务代码，最贵） |
+| `autoDevServer` | `true` | 跑用例前自动确保 dev server（复用 8443-8446 或自动起 vue-cli） |
+| `acceptanceCheck` | `on` | 验收条目对账：`plan.acceptance` 与实际改动/`change-map`/用例标题做确定性匹配，零 token、不阻断 |
+
+`blocked`（dev server 不可达 / 登录失败等环境问题）**永远不阻断**。
+
+**终局验收 `ai/webhook/verify.js`**（commit 前跑，分层自适应）：
+
+- **L1 静态（必跑，不依赖浏览器）**：计划文件比对 / import 引用完整性 / 项目规范 / 字段清单对齐。
+- **L2 浏览器视觉（环境够才跑）**：dev server 探测 + 页面截图 + 控制台红线 + 设计图粗比对（字号档位/行高/主色/横向溢出等设计系统不变量被破坏 → `high`，驱动门禁驳回）。
+
+另有 `ai/webhook/spec-audit.js`：对落盘用例做静态审计（查 D2/D4/D5/D6/D7 是否有命中、条数是否达下限），**只给结论、不阻断**。
+
+### 5.7 输出契约（自动化管线强制，人工会话也建议照抄）
+
+任务最后一条消息末尾固定输出，供平台解析入库：
+
+| 产物 | 形式 | 内容 |
+|---|---|---|
+| 接口清单 | ` ```api-inventory ` JSON | `[{ name, method, url, requestFields, responseFields, status, note }]`，`status` ∈ `guessed`（无文档臆测）/ `documented` / `integrated` |
+| 变更影响面 | ` ```change-map ` JSON | `routes[]`（路由/页面/新增或修改/菜单）+ `entries[]`（每个按钮/字段/操作/弹窗，及其 `e2e` 覆盖用例标题，无覆盖填 `null`） |
+| 提交信息 | ` ```commit-message ` JSON | `{ subject, body }`，Conventional Commits，基于**最终实际改动** |
+| 人工验收清单 | `【人工验收清单】` 小节 | 只列自动化**没覆盖**、必须人工操作的步骤：`- [入口名] 路由:/path \| 步骤:xxx \| 预期:xxx` |
+| 人工配合事项 | `【人工配合事项】` 小节 | `- [type] 内容`，type ∈ `permission` / `menu` / `config` / `interface` / `other` |
+| 交接文档 | `docs/dev/{YYYY-MM-DD}-{禅道需求ID}-{需求标题}.md` | 需求要点 / 实现概览 / 待完善 TODO / 风险与已知限制（含臆测接口）/ 本地验证方式 / 关联产物 |
+| 测试报告 | ` ```test-report ` JSON | §13 触发时追加，运行器报告**原样粘贴** |
+
+配套的接口纪律：新接口用 `@/service/mock` 的 `mockable(realFn, mockFactory)` 包装，全局开关 `VUE_APP_API_MOCK=true`（编译期、默认关），组件内禁止出现 mock 分支。
+
+### 5.8 人工兜底：AI 明确不做的事
+
+- **不替你提交**：`/hjerp-gen-msg`、`/hjerp-merge-resolve` 都只给建议，`git commit` / `push` 由你确认（管线模式除外）。
+- **不改 `src/components/hj/`**：组件 bug 一律页面层规避。
+- **不引入新依赖**（如消毒库、测试框架）。
+- **不猜原型内容**：抓不到就按文档排查（调 `WAIT_MS`、补 `--code=`、加 `--crawl`），仍不行才请人给。
+- 涉及提交、推送、删文件时**自己确认一遍**——权限白名单很宽（见 §6）。
+
+### 5.9 提交前 10 条自检
+
+```
+[ ] 1. node ai/setup.js 结尾是 🎉（配置健康）
+[ ] 2. 新组件是 <script setup>，无原生 el-*，无 Options API
+[ ] 3. formConfig 直接解构自 useForm；表单更新用 setFormData 整体替换
+[ ] 4. Service 函数 Http 开头 + named export + 显式 baseURL；分页映射 page/rows
+[ ] 5. showMsg / confirmAsync 都是对象参数；异步按钮有 :loading
+[ ] 6. 单文件 ≤800 行、单函数 ≤50 行；配置抽到 config.js
+[ ] 7. lint 只跑变更文件且 0 error
+[ ] 8. Playwright 跑过主流程 + 边界 + 空态/错误态（重构还做了新旧对比）
+[ ] 9. /hjerp-review 无 High 级问题
+[ ] 10. 临时产物只在 .ai-tmp/；没有密钥/绝对路径进代码
+```
+
+---
+
+## 6. 已知坑与不合理之处（务必知情）
+
+| 级别 | 问题 | 建议 |
+|---|---|---|
+| **P0** | `ai/config/mcp.json` 明文写着飞书 `App ID` / `App Secret`，且**已进 git** | 模板只留占位符，真实值走环境变量或 `.mcp.local.json`（gitignore）；**先轮换 Secret** |
+| **P0** | 共享权限过宽：`Bash(node *)` + `Bash(python3 *)` + `Bash(curl -s *)` ≈ 任意代码执行 + 任意外发 | 收窄到具体脚本，如 `Bash(node ai/scripts/*.js)`；把「AI 的安全边界 ≈ 你信任它」记在心里 |
+| P0 | `settings.json` 残留无效项：`Bash(bash ai/setup.sh)`（文件已不存在）、空 `"mcpServers": {}`（MCP 实际由 `.mcp.json` 提供） | 删掉 |
+| P1 | `ai/README.md` 与 `setup.js` 互相矛盾：声称「清理全局 skill 链接」（`cleanLegacy()` 是空函数）、声称「只装项目级」（实际还往 `~/.gemini/config/skills` 装）、Antigravity 发现路径 `.gemini/skills/` 与 `.agents/skills/` 两处并存、说指令来自 `commands` 配置（项目里没有） | 以 `setup.js` 实际行为为准；README 可精简为「设计原则 + 目录表 + 快速开始」 |
+| P1 | `.agents/AGENTS.md` 自称「Git 追踪」，实际被 gitignore，每台机器各生成一份 | 改文案或挪到 `ai/` 再链接 |
+| P1 | `MEMORY.md` 索引膨胀（最长单行 849 字符、有重复条目、有孤儿记忆） | 一行只留「标题 + ≤60 字结论」，按领域分组，新增前先 grep 同主题 |
+| P1 | `.agents/rules/` 把 18+ 篇 memory 当**常驻规则**喂给 Antigravity（每次会话自动加载），而 Claude Code 侧是按需读 | rules 只放真正铁律，其余靠指令按需读 memory |
+| P2 | 死代码 / 双份维护：`setupWorkflows()` 依赖不存在的 `ai/workflows/`；`ai/hooks/post-merge` 模板从未被使用（hook 由 `setup.js` 内联写）；`hjerp-dev-squad.skill` zip 快照与目录重复；`ai/memory/ai-config-system.md` 里记的旧 skill 名已不存在；根目录 `MEMORY.md` 与 `ai/memory/MEMORY.md` 同名易写错 | 逐项清理 |
+| P2 | 个人配置迁移「整份照搬」，`.claude/settings.local.json` 里残留别的机器的绝对路径；`settings.json.bak.*` 无清理机制 | 只迁仍可解析的 `permissions.allow` |
+| P2 | `docs/e2e/ai/` 用例只增不归档 | 按季度归档已完结需求 |
+
+---
+
+## 7. 面试指南
+
+### 7.1 面试官在考什么
+
+三类能力，答的时候按这个顺序组织：
+
+1. **工程化思维**：能不能把「让 AI 写对代码」变成可复用的机制，而不是靠个人盯。
+2. **质量意识**：知不知道 AI 会幻觉、会偷懒、会把断言改宽来让自己通过。
+3. **取舍判断**：成本（token / 时间）、安全（权限 / 密钥）、效率之间的权衡。
+
+### 7.2 必背 12 问
+
+**Q1：这个项目的 AI 配置是怎么组织的？**
+> `ai/` 是唯一真相源并进 git；`.claude/`、`.agents/`、`.gemini/`、`.mcp.json` 全是**链接**且被 gitignore。macOS/Linux 用 symlink，Windows 用 junction/hardlink，所以改 `ai/` 立刻对所有工具生效、无需重启。`setup.js` 负责建链接、装 git hook（post-merge / post-checkout）、合并个人配置。
+
+**Q2：为什么要分四层？**
+> 规范（`CLAUDE.md`，每次必读的硬约束）、流程（`skills/*/SKILL.md`，一件事的步骤）、经验（`memory/*.md`，按需检索的避坑）、机械配置（`config/*`，权限与 hook）。分层的意义是**上下文成本可控**：硬约束全量加载，经验按索引检索，避免每轮对话都背着 140 篇文档。
+
+**Q3：Skill 是什么？和 prompt 有什么区别？**
+> Skill 是带 frontmatter（`name`/`description`）的可复用工作流，Claude Code 里表现为 `/hjerp-xxx` 斜杠指令。它把「什么时候用、必读哪些文档、按哪几步做、输出什么格式」固化下来，避免每次重新描述需求；还能带 `references/` 强制文档加载和 `resources/` 模板文件。
+
+**Q4：`/hjerp-dev-squad` 为什么设计成五个角色四阶段？**
+> 模拟真实团队分工：架构师出方案（场景识别 + 组件树 + Hooks 接线）→ UX/UI 与逻辑并行编码 → API 专家封装 Service → QA 自动验收。核心是**先方案后编码**、**先读文档后写代码**，把大模型的「上来就写」冲动压住。
+
+**Q5：怎么保证 AI 不写出不符合项目规范的代码？**
+> 三层：① `CLAUDE.md` 把红线写死（`script setup`、禁原生 `el-*`、`formConfig` 必须解构自 `useForm`、Service 必须 `Http` 开头等）；② skill 里用 `[!CRITICAL]` 强制必读清单，并要求**输出中引用具体规则编号**来验证已读；③ `/hjerp-review` 在提交前做 diff 级合规检查。
+
+**Q6：AI 幻觉怎么防？**
+> 靠「证据链」而不是靠信任：Apifox/腾讯文档/原型这类 SPA **禁止 WebFetch**，必须用 CLI 或无头浏览器抓取并落盘，图片逐张 Read；抓不到就按文档排查，不许猜。无接口文档的接口必须标 `"status": "guessed"` 并写进【人工配合事项】。要求 AI 输出「引用了哪条规范/哪篇 memory」可快速识别瞎编。
+
+**Q7：质量保障体系是什么？**
+> 四道关：**事前**规范 + memory；**事中** QA 自动接力（Playwright 真浏览器 + 设计图还原度对照 + 只对变更文件跑 lint）；**事后** `/hjerp-review` 分级审查（High 必修、Medium 建议、Low 丢弃降噪）+ E2E 验收 + 管线终局门禁（`verify.js` L1 静态 + L2 视觉）；**兜底**人工验收清单与人工配合事项，把 AI 做不到的显式交出去。
+
+**Q8：E2E 用例怎么保证不是「假测试」？**
+> 用 `E2E-CASE-STANDARD.md` 卡质量：单条要满足 Q1~Q5（标题是可判定业务结果、写操作必须有数据层断言、自备数据可单跑、失败信息含期望 vs 实际、选择器不脆弱）；覆盖必须命中七个维度（变更面/字段契约/业务规则/回显重入/边界/反向断言/异常权限），条数下限 `N ≥ max(6, 变更面数×2+硬规则数)`；修复循环 ≤3 轮且**严禁放宽或删除断言**；报告 `status` 不可虚报 `pass`；另有 `spec-audit.js` 做静态审计。历史教训是 #15105：按人工步骤 1:1 抄用例，漏了悬停释义、保存后重开回显、长度边界。
+
+**Q9：为什么 review 要丢弃 Low 级？**
+> 宁精勿滥（precision over noise）。AI 审查最容易产出大量疑似误报和吹毛求疵，噪音会淹没真正的高危问题。只审 diff 新增/修改行、关联文件只用于确认问题、Low 默认不展示，是把注意力留给 High/Medium。
+
+**Q10：memory 为什么会冲突？怎么解决？**
+> `MEMORY.md` 索引约定「只追加、不改写既有行」，但多人多分支并行时仍会冲突，且历史上出现过「看冲突标记取一侧丢条目」「截断显示导致重复追加」「CRLF/LF 混用导致整文件重写」三种误判。所以有 `/hjerp-merge-resolve`：先用 `memory_merge_resolve.js` 做内容级并集判定（OURS / THEIRS / OURS_PATCH / MANUAL），`--apply` 落盘前备份并做并集校验，`--verify` 必须在 `git add` 之前跑（add 后冲突阶段丢失，无法比对）。
+
+**Q11：这套配置有什么安全风险？你会怎么改？**
+> 两个 P0：① `ai/config/mcp.json` 明文飞书 App Secret 且已进 git —— 模板只留占位符、走环境变量或 `.mcp.local.json`，并**轮换 Secret**（历史提交里旧值仍泄露）；② 共享权限 `node *` + `python3 *` + `curl -s *` 等于任意代码执行 + 任意外发，应收窄到具体脚本。原则：AI 的安全边界基本等于「你信任它」，涉及提交/推送/删除仍需人工确认。
+
+**Q12：怎么控制成本？**
+> 按任务规模选工具（改文案用普通对话，别拉 dev-squad）；memory 走索引按需读 1~2 篇而非全量；强制文档清单只在对应 Phase 读；E2E 分档（`off` / `smoke` 网关代跑零 token / `manual` 只落盘不执行 / `full` 全跑）；`acceptanceCheck` 这类对账用确定性匹配、零 token；webhook 管线任务默认不检索 modern-web-guidance。
+
+### 7.3 高阶追问（准备好这 4 个）
+
+- **「如果 AI 一直不按规范写，你怎么办？」** → 先看规范是否在 `CLAUDE.md`（每次必读）而不是 memory；再把规则升级成 skill 里的 `[!CRITICAL]` 必读清单 + 输出自证要求；最后在 `/hjerp-review` 清单里加对应维度，让它提交前被拦。
+- **「无人值守管线怎么保证不失控？」** → 禁提问 + 缺料臆测并标记 `guessed` + 强制输出契约（`api-inventory` / `change-map` / 人工清单）+ 终局 `verify.js` L1/L2 门禁 + `e2eGate` 决定 fail 是否阻断 + `blocked` 环境问题不阻断、避免误杀。
+- **「你怎么判断 AI 的产出可信？」** → 看三样：是否引用了具体规范/组件名、臆测项是否被显式标记、自动化报告是否如实 `fail` 而不是把断言改宽。
+- **「这套东西的收益怎么量化？」** → 列表页从「手写半天」到「模板填空 + 自动 lint + 自测」；review 前置减少返工；memory 让同一个坑不踩第二次；管线把重复需求变成无人值守。
+
+### 7.4 实战故事（STAR 模板，挑 2 个讲）
+
+**故事 A：把「AI 写不对」变成机制**
+- S：项目有大量自定义 `hj` 组件与 Hooks 接线约定，AI 按通用 Vue 习惯写，下拉框永远「无数据」、表单更新不刷新。
+- T：要让 AI 一次写对，而不是每次人工纠正。
+- A：把红线写进 `CLAUDE.md`（`formConfig` 必须直接解构自 `useForm`、表单更新必须 `setFormData` 整体替换）；在 `hjerp-dev-squad` 的 Phase 2 加 `[!CRITICAL]` 必读清单并要求输出引用规则编号；把典型坑沉淀到 `ai/memory/ai-pitfall-patterns.md` 并进索引。
+- R：同类问题在 review 中基本消失，新人靠 `/hjerp-gen-list` 产出的页面能直接跑通。
+
+**故事 B：E2E 从「看起来有测试」到「真能拦住问题」**
+- S：#15105 需求，AI 按交接文档的人工步骤 1:1 写了 6 条用例，评审看似齐全。
+- T：找出为什么没拦住真实缺陷。
+- A：复盘发现人工步骤天然不含边界、回显、反向断言 → 制定 `E2E-CASE-STANDARD.md`（Q1~Q5 + 七维覆盖 + 数量下限 + 禁止项），补了 `spec-audit.js` 静态审计，并在 `pipeline-flags.json` 引入 `manual` 档（网关冒烟做门禁、完整用例按需人工触发）控制成本。
+- R：后续需求漏维能被静态审计提前发现；`e2eGate` 观察期用 `warn` 不阻断，稳定后再切 `fail`。
+
+### 7.5 电梯演讲（背下来）
+
+> 我们把 AI 编程当成「带新人」来管：`CLAUDE.md` 是员工手册，`ai/skills` 是 SOP，`ai/memory` 是交接笔记，`ai/config` 是门禁权限；`ai/` 单一真相源 + 软链接让全团队零维护同步。质量上不靠 AI 自觉，而是四道关：规范约束 → QA 自动自测 → 分级 review → E2E 门禁与人工兜底清单。核心经验是：**能写进机制的别靠提示词，能静态判定的别花 token，该让人确认的别让 AI 决定。**
+
+### 7.6 面试禁忌
+
+- ❌ 说「AI 写完直接提交就行」——本项目明确不代提交。
+- ❌ 把 memory 说成「每次都读」——它是按索引检索的，硬约束要写 `CLAUDE.md`。
+- ❌ 说「测试全绿就没问题」——要提 `partial` / `flaky` / 环境阻塞，以及「严禁放宽断言」。
+- ❌ 忽略安全：明文密钥 + 过宽权限是这套配置最该修的两件事，主动说出来是加分项。
+- ❌ 把 README 当圣经——它和 `setup.js` 有已知矛盾，会独立验证才是资深表现。
+
+---
+
+## 8. 一句话总结
+
+- **用**：`npm install` → 打开工具 → `/hjerp-` 指令；卡住跑 `node ai/setup.js`。
+- **改**：只改 `ai/`，不改 `.claude/`；个人配置写 `settings.local.json`。
+- **记**：共性坑写 `ai/memory/` 并在 `MEMORY.md` 追加一行；硬约束写 `CLAUDE.md`。
+- **保**：规范 → 自测 → review → E2E 门禁 → 人工清单，五步别跳。
+- **防**：明文密钥、过宽权限，是目前最该修的两件事。
+
+> 更细的机制说明看 [README.md](./README.md)；当前配置里的已知问题清单看 [AI-ONBOARDING.md](./AI-ONBOARDING.md) §8。
