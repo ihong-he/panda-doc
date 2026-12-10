@@ -524,4 +524,4 @@ E2E_LOCK_DIR="<主仓库路径>/.ai-tmp/e2e-locks" node docs/e2e/ai/story-{禅�
 - **保**：规范 → 自测 → review → E2E 门禁 → 人工清单，五步别跳。
 - **防**：明文密钥、过宽权限，是目前最该修的两件事。
 
-> 更细的机制说明看 [README.md](./README.md)；当前配置里的已知问题清单看 [AI-ONBOARDING.md](./AI-ONBOARDING.md) §8。
+> 更细的机制说明看项目仓库里的 `ai/README.md`；当前配置里的已知问题清单看 `AI-ONBOARDING.md` 第 8 节（两者都是项目内文档，不在本站点内）。

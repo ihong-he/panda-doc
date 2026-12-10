@@ -4,13 +4,25 @@ outline: [1,3]
 
 # 💻 手写代码
 
-::: tip 📚 面试小贴士
-本文档涵盖手写代码面试题，帮你快速掌握企业面试重点！重点理解原理，结合代码实例加深记忆。
+## 📖 本篇导读
+
+::: tip 一句话定位
+12 道手写题按难度递进：从"能写出来"到"能讲清边界和复杂度"，后者才是区分点。
 :::
 
-## 📑 目录表
-[[toc]]
+| 难度 | 题目 | 考察点 |
+|------|------|--------|
+| 入门 | 1~3 去重、扁平化、深浅拷贝 | 数组/对象操作、边界处理 |
+| 算法 | 4~5 冒泡、快排 | 分治、复杂度分析 |
+| 函数 | 6~8 防抖节流、柯里化、call/bind | 闭包、this、参数收集 |
+| 数据 | 9~10 URL 参数、对象转树 | 字符串/哈希表 |
+| 异步 | 11~12 Promise、并发控制 | 微任务、状态机、调度 |
 
+**怎么用这篇笔记**
+
+- 先自己写，再看"关键点/陷阱"，最后对照复杂度；
+- **Promise 与并发控制**区分度最高，建议优先攻；
+- 面试时主动补一句"边界情况怎么处理"，比写完就停更加分。
 
 ## ✍️ 一、手写代码
 
@@ -35,7 +47,6 @@ outline: [1,3]
 - **空间复杂度**：算法所需内存与输入规模的关系
   - O(n)：需要与数据量成正比的额外空间（如创建新数组）
 :::
-
 
 #### **✅ 方法 1：使用 Set（最推荐）**
 
@@ -91,274 +102,36 @@ function uniqueArray(arr) {
 #### **🚀 面试加分项：对象数组去重**
 
 ```javascript
-function uniqueObjects(arr, key) {
-    return [...new Map(arr.map(item => [item[key], item])).values()];
+// 保留"第一次出现"的那条（推荐）
+function uniqueByKey(arr, key) {
+    const map = new Map()
+    for (const item of arr) {
+        if (!map.has(item[key])) map.set(item[key], item)
+    }
+    return [...map.values()]
 }
 
 const users = [
-    {id: 1, name: '张三'},
-    {id: 2, name: '李四'},
-    {id: 1, name: '张三重复'}
-];
+    { id: 1, name: '张三' },
+    { id: 2, name: '李四' },
+    { id: 1, name: '张三重复' }
+]
 
-console.log(uniqueObjects(users, 'id'));
-// [{id: 1, name: '张三'}, {id: 2, name: '李四'}]
+console.log(uniqueByKey(users, 'id'))
+// [{ id: 1, name: '张三' }, { id: 2, name: '李四' }]
 ```
 
+::: warning ⚠️ 一个反直觉的点
+`[...new Map(arr.map(i => [i.id, i])).values()]` 也能"去重"，但它保留的是**最后一条**，输出是 `张三重复`，而且顺序可能和原数组不同。面试时先说清"要保留首条还是末条"，再写代码。
+:::
 
 ::: tip 🎯 核心技巧
-使用Map的键唯一性，将指定字段作为key，去重后提取value数组！
-:::
-
-### 2、冒泡排序
-
-::: info 🫧 排序基础
-冒泡排序是最基础的排序算法，理解其原理对掌握其他排序算法很有帮助！
-:::
-
-#### **🌊 核心原理**
-冒泡排序就像气泡一样，**大的往上冒，小的往下沉**！
-
-```javascript
-function bubbleSort(arr) {
-  const n = arr.length;
-  for (let i = 0; i < n - 1; i++) {
-    // 提前退出标志位，性能优化
-    let swapped = false;
-    for (let j = 0; j < n - 1 - i; j++) {
-      if (arr[j] > arr[j + 1]) {
-        // 交换相邻元素，ES6解构赋值最简洁
-        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
-        swapped = true;
-      }
-    }
-    // 如果本轮没交换，说明已经排好了
-    if (!swapped) break;
-  }
-  return arr;
-}
-
-// 测试
-const array = [5, 2, 9, 1, 5, 6];
-console.log('排序前：', array);
-console.log('排序后：', bubbleSort(array));
-```
-
-**💡 代码解析**
-
-- **外层循环 ( i )**: 控制要排多少轮，n 个数需要 n-1 轮
-- **内层循环 ( j )**: 每轮比较相邻的两个元素，`n - 1 - i` 表示每轮减少比较次数，因为后面的元素已排好
-- **交换逻辑**: `[arr[j], arr[j + 1]] = [arr[j + 1], arr[j]]` 使用 ES6 解构赋值，一行代码完成交换
-- **swapped 标志**: 性能优化，如果某一轮都没有交换，说明已经排好序，直接退出
-
-**排序示例**
-
-```
-原始数组: [3, 1, 2]
-
-第1轮:
-比较 3 和 1 → 交换 → [1, 3, 2]
-比较 3 和 2 → 交换 → [1, 2, 3]  (3 冒泡到最后)
-
-第2轮:
-比较 1 和 2 → 不用交换
-没交换，提前结束
-
-结果: [1, 2, 3]
-```
-
-**时间复杂度**: O(n²)，适合小数组排序
-
-
-::: warning ⚠️ 面试陷阱
-一定要记得加上swapped标志位优化，这是面试加分项！
-:::
-
-
-### 3、快速排序
-
-::: danger 🚀 高频考点
-快速排序是面试中最常考的排序算法，必须掌握分治思想！
-:::
-
-#### **⚡ 核心思想**
-**选个基准，左边小右边大，递归搞定！**
-
-```javascript
-// 【第1步：递归出口条件】
-function quickSort(arr) {
-  if (arr.length <= 1) {
-    return arr;  // 数组为空或只有一个元素，无需排序，直接返回
-  }
-
-  // 【第2步：选择基准值】
-  const pivot = arr[Math.floor(arr.length / 2)];  // 取中间元素作为基准
-  // 为什么要选中间？可以避免最坏情况（已排序数组导致时间复杂度O(n²)）
-
-  // 【第3步：初始化三个数组】
-  const left = [];   // 存放比基准小的元素
-  const right = [];  // 存放比基准大的元素
-  const equal = [];  // 存放和基准相等的元素
-
-  // 【第4步：遍历分组】
-  for (const num of arr) {
-    if (num < pivot) {
-      left.push(num);      // 比基准小，进左组
-    } else if (num > pivot) {
-      right.push(num);     // 比基准大，进右组
-    } else {
-      equal.push(num);     // 和基准相等，进相等组
-    }
-  }
-
-  // 【第5步：递归合并】
-  return [...quickSort(left), ...equal, ...quickSort(right)];
-  // 左边递归排序 + 相等组 + 右边递归排序
-  // ...是展开运算符，把数组中的元素一个一个拿出来
-}
-```
-
-
-**执行示例**：排序 `[5, 2, 9, 1, 5, 6]`
-
-```
-第一轮：pivot=1（中间元素，索引为3）
-  left:  []           比1小的
-  equal: [1]          等于1的
-  right: [5, 2, 9, 5, 6]  比1大的
-
-递归处理 right [5, 2, 9, 5, 6]：
-  pivot=5（中间元素，索引为2）
-  left:  [2, 5]       比5小的
-  equal: [5]          等于5的
-  right: [9, 6]       比5大的
-  返回 [2, 5, 5] + [9, 6] 的递归结果
-
-递归处理 right [9, 6]：
-  pivot=6（中间元素，索引为1）
-  left: []
-  equal: [6]
-  right: [9]
-  返回 [6, 9]
-
-最终合并：[] + [1] + [2, 5, 5] + [6, 9] = [1, 2, 5, 5, 6, 9]
-```
-
-#### **⭐ 面试要点**
-
-- ❌ **稳定性**：不稳定排序（相等元素可能改变顺序）
-- 💾 **空间复杂度**：O(log n) - 递归栈空间
-
-::: tip 💡 基准选择技巧
-- 随机选择：避免最坏情况
-- 三数取中：首、中、末的中位数
-- 实际应用：更多使用内置排序方法
-:::
-
-### 4、浅拷贝和深拷贝
-
-::: warning 🎯 核心区别
-一句话区分：**浅拷贝只复制表面，深拷贝复制到底！**
-:::
-
-#### **📋 对比表格**
-
-| 特性 | 浅拷贝 | 深拷贝 |
-|------|--------|--------|
-| **复制深度** | 只复制一层属性 | 递归复制所有层级 |
-| **引用类型** | 复制引用（共享内存） | 创建新对象（独立内存） |
-| **修改影响** | 影响原对象 | 不影响原对象 |
-| **性能开销** | 小 | 大 |
-| **实现复杂度** | 简单 | 复杂 |
-
----
-
-#### **🔍 浅拷贝 - 只复制一层**
-
-```javascript
-// 方法1：Object.assign() /əˈsaɪn/
-const shallowCopy = (obj) => Object.assign({}, obj);
-
-// 方法2：展开运算符（推荐）
-const shallowCopy = (obj) => ({ ...obj });
-
-// 示例
-const obj = { a: 1, b: { c: 2 } };
-const copy = shallowCopy(obj);
-copy.b.c = 99;  // 修改copy，原对象也会变！
-console.log(obj.b.c); // 99 - 这就是浅拷贝的问题
-```
-
-::: danger ⚠️ 浅拷贝陷阱
-引用类型（对象、数组）仍然是共享的，修改会影响原对象！
+用 Map 的键唯一性：先判断 `has` 再 `set` 就是保留首条；直接 `set` 覆盖就是保留末条。
 :::
 
 ---
 
-#### **💪 深拷贝 - 完全独立**
-
-#### **方法1：JSON方法（最简单，有限制）**
-```javascript
-const deepCopy = (obj) => JSON.parse(JSON.stringify(obj));
-
-// 局限：无法处理函数、Date、RegExp、undefined等
-const obj = { 
-  a: 1, 
-  fn: () => {}, 
-  date: new Date() 
-};
-const copy = deepCopy(obj); // fn和date会丢失或类型错误
-```
-
-#### **方法2：递归实现（面试常考）**
-```javascript
-const deepCopy = (obj) => {
-  // 基本类型和null直接返回
-  if (obj === null || typeof obj !== 'object') return obj;
-  
-  // 处理Date对象
-  if (obj instanceof Date) return new Date(obj);
-  // 处理RegExp对象
-  if (obj instanceof RegExp) return new RegExp(obj);
-  
-  // 创建新容器（数组或对象）
-  const copy = Array.isArray(obj) ? [] : {};
-  
-  // 遍历对象的所有可枚举属性
-  for (const key in obj) {
-    if (obj.hasOwnProperty(key)) {
-      copy[key] = deepCopy(obj[key]);
-    }
-  }
-  return copy;
-};
-```
-
-**💡 代码解析**
-
-1. 首先，我们检查对象是否为Date、RegExp或其他特殊对象。如果是，则返回一个新的实例。
-2. 创建一个新容器（数组或对象），用于保存复制后的对象。
-3. 遍历对象，将每个属性复制到新容器中。
-4. 返回新容器。
-
-#### **方法3：structuredClone（现代浏览器首选）**
-```javascript
-const deepCopy = (obj) => structuredClone(obj);
-// 支持大部分类型，包括循环引用！
-```
-
-#### **🎯 面试要点**
-
-- 🧠 **理解原理**：浅拷贝复制引用，深拷贝复制值
-- ✍️ **手写递归**：记住边界条件判断
-- ⚡ **性能考虑**：深拷贝比浅拷贝开销大
-- 🛠️ **选择标准**：根据实际需求选择合适方法
-
-::: tip 💡 记忆技巧
-**浅拷贝 = 复制地址，深拷贝 = 复制内容**
-:::
-
-### 5、数组扁平化
+### 2、数组扁平化
 
 ::: danger 🔥 面试高频
 数组扁平化是JavaScript面试中的经典算法题，考察递归思维和数组操作能力！
@@ -374,9 +147,11 @@ const deepCopy = (obj) => structuredClone(obj);
 
 | 方法 | 实现难度 | 时间复杂度 | 可读性 | 推荐指数 |
 |------|----------|------------|--------|----------|
-| **递归实现** | 中等 | O(n) | 高 | ⭐⭐⭐⭐⭐ |
-| **reduce递归** | 较难 | O(n) | 中 | ⭐⭐⭐⭐ |
-| **ES6 flat()** | 简单 | O(n) | 极高 | ⭐⭐⭐⭐⭐ |
+| **递归实现** | 中等 | 最坏 O(n²)，`flat` 近似 O(n) | 高 | ⭐⭐⭐⭐⭐ |
+| **reduce递归** | 较难 | 最坏 O(n²) | 中 | ⭐⭐⭐⭐ |
+| **ES6 flat()** | 简单 | 近似 O(n)，引擎优化更好 | 极高 | ⭐⭐⭐⭐⭐ |
+
+> ⚠️ 复杂度别写死 O(n)：递归版每层都用 `concat` 新建数组，深度越大越接近 O(n²)。面试时说"递归版实现简单但会反复复制数组，生产用 `flat()`"更稳。
 
 ---
 
@@ -456,6 +231,283 @@ console.log(result); // [1, 2, 3, 4, 5, 6]
 ::: tip 🚀 推荐策略
 面试用手写递归，生产环境用flat()！
 :::
+
+---
+
+### 3、浅拷贝和深拷贝
+
+::: warning 🎯 核心区别
+一句话区分：**浅拷贝只复制表面，深拷贝复制到底！**
+:::
+
+#### **📋 对比表格**
+
+| 特性 | 浅拷贝 | 深拷贝 |
+|------|--------|--------|
+| **复制深度** | 只复制一层属性 | 递归复制所有层级 |
+| **引用类型** | 复制引用（共享内存） | 创建新对象（独立内存） |
+| **修改影响** | 影响原对象 | 不影响原对象 |
+| **性能开销** | 小 | 大 |
+| **实现复杂度** | 简单 | 复杂 |
+
+---
+
+#### **🔍 浅拷贝 - 只复制一层**
+
+```javascript
+// 方法1：Object.assign() /əˈsaɪn/
+const shallowCopy = (obj) => Object.assign({}, obj);
+
+// 方法2：展开运算符（推荐）
+const shallowCopy = (obj) => ({ ...obj });
+
+// 示例
+const obj = { a: 1, b: { c: 2 } };
+const copy = shallowCopy(obj);
+copy.b.c = 99;  // 修改copy，原对象也会变！
+console.log(obj.b.c); // 99 - 这就是浅拷贝的问题
+```
+
+::: danger ⚠️ 浅拷贝陷阱
+引用类型（对象、数组）仍然是共享的，修改会影响原对象！
+:::
+
+---
+
+#### **💪 深拷贝 - 完全独立**
+
+#### **方法1：JSON方法（最简单，有限制）**
+```javascript
+const deepCopy = (obj) => JSON.parse(JSON.stringify(obj));
+
+// 局限（面试常追问，要说全）：
+const obj = {
+  a: 1,
+  fn: () => {},              // 函数：直接丢弃
+  date: new Date(),          // Date：变成 ISO 字符串，不是 Date 对象
+  reg: /abc/g,               // RegExp：变成 {}
+  undef: undefined,          // undefined / Symbol：丢弃
+  nan: NaN                   // NaN / Infinity：变成 null
+};
+console.log(deepCopy(obj));
+// { a: 1, date: '2024-01-01T00:00:00.000Z', reg: {}, nan: null }
+
+// 循环引用会直接抛错
+const a = { }; a.self = a;
+// JSON.parse(JSON.stringify(a))  // TypeError: Converting circular structure
+```
+
+#### **方法2：递归实现（面试常考，支持循环引用）**
+```javascript
+function deepCopy(obj, cache = new WeakMap()) {
+  // 基本类型和 null 直接返回（函数按引用返回）
+  if (obj === null || typeof obj !== 'object') return obj
+
+  // 命中缓存，说明遇到循环引用，直接复用已克隆的对象
+  if (cache.has(obj)) return cache.get(obj)
+
+  let copy
+  if (Array.isArray(obj)) copy = []          // 数组必须单独处理，否则会丢 length 和数组行为
+  else if (obj instanceof Date) copy = new Date(obj)
+  else if (obj instanceof RegExp) copy = new RegExp(obj.source, obj.flags)
+  else if (obj instanceof Map) {
+    copy = new Map()
+    obj.forEach((v, k) => copy.set(deepCopy(k, cache), deepCopy(v, cache)))
+  } else if (obj instanceof Set) {
+    copy = new Set()
+    obj.forEach(v => copy.add(deepCopy(v, cache)))
+  } else {
+    // 用原型创建，保留 Object.create(null) 这类对象
+    copy = Object.create(Object.getPrototypeOf(obj))
+  }
+
+  cache.set(obj, copy)
+
+  // Reflect.ownKeys 能同时拿到字符串键和 Symbol 键
+  for (const key of Reflect.ownKeys(obj)) {
+    const desc = Object.getOwnPropertyDescriptor(obj, key)
+    if (desc && desc.enumerable) {
+      copy[key] = deepCopy(obj[key], cache)
+    }
+  }
+  return copy
+}
+```
+
+**💡 关键点**
+
+1. `WeakMap` 缓存解决**循环引用**（否则无限递归爆栈）；
+2. `Reflect.ownKeys` 才能复制 **Symbol 键**，`for...in` 会漏；
+3. 用 `Object.getPrototypeOf` 保留原型，避免把类实例拍平成普通对象；
+4. `Map/Set/Date/RegExp` 要单独处理，它们不是普通对象。
+
+#### **方法3：structuredClone（现代浏览器首选）**
+```javascript
+const deepCopy = (obj) => structuredClone(obj)
+// 原生支持循环引用、Map、Set、Date、RegExp 等
+```
+
+> ⚠️ `structuredClone` 也有边界：**不能克隆函数、DOM 节点、Symbol、原型链上的方法**，克隆类是"降级成普通对象"；Chrome 98+ / Node 17+ 才可用。
+
+#### **🎯 面试要点**
+
+- 🧠 **理解原理**：浅拷贝复制引用，深拷贝复制值
+- ✍️ **手写递归**：记住边界条件判断
+- ⚡ **性能考虑**：深拷贝比浅拷贝开销大
+- 🛠️ **选择标准**：根据实际需求选择合适方法
+
+::: tip 💡 记忆技巧
+**浅拷贝 = 复制地址，深拷贝 = 复制内容**
+:::
+
+---
+
+### 4、冒泡排序
+
+::: info 🫧 排序基础
+冒泡排序是最基础的排序算法，理解其原理对掌握其他排序算法很有帮助！
+:::
+
+#### **🌊 核心原理**
+冒泡排序就像气泡一样，**大的往上冒，小的往下沉**！
+
+```javascript
+function bubbleSort(arr) {
+  const n = arr.length;
+  for (let i = 0; i < n - 1; i++) {
+    // 提前退出标志位，性能优化
+    let swapped = false;
+    for (let j = 0; j < n - 1 - i; j++) {
+      if (arr[j] > arr[j + 1]) {
+        // 交换相邻元素，ES6解构赋值最简洁
+        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+        swapped = true;
+      }
+    }
+    // 如果本轮没交换，说明已经排好了
+    if (!swapped) break;
+  }
+  return arr;
+}
+
+// 测试
+const array = [5, 2, 9, 1, 5, 6];
+console.log('排序前：', array);
+console.log('排序后：', bubbleSort(array));
+```
+
+**💡 代码解析**
+
+- **外层循环 ( i )**: 控制要排多少轮，n 个数需要 n-1 轮
+- **内层循环 ( j )**: 每轮比较相邻的两个元素，`n - 1 - i` 表示每轮减少比较次数，因为后面的元素已排好
+- **交换逻辑**: `[arr[j], arr[j + 1]] = [arr[j + 1], arr[j]]` 使用 ES6 解构赋值，一行代码完成交换
+- **swapped 标志**: 性能优化，如果某一轮都没有交换，说明已经排好序，直接退出
+
+**排序示例**
+
+```
+原始数组: [3, 1, 2]
+
+第1轮:
+比较 3 和 1 → 交换 → [1, 3, 2]
+比较 3 和 2 → 交换 → [1, 2, 3]  (3 冒泡到最后)
+
+第2轮:
+比较 1 和 2 → 不用交换
+没交换，提前结束
+
+结果: [1, 2, 3]
+```
+
+**时间复杂度**: 平均/最坏 O(n²)，最好 O(n)（数组已有序，一轮没交换直接退出）
+
+::: warning ⚠️ 面试陷阱
+一定要记得加上swapped标志位优化，这是面试加分项！
+:::
+
+---
+
+### 5、快速排序
+
+::: danger 🚀 高频考点
+快速排序是面试中最常考的排序算法，必须掌握分治思想！
+:::
+
+#### **⚡ 核心思想**
+**选个基准，左边小右边大，递归搞定！**
+
+```javascript
+// 【第1步：递归出口条件】
+function quickSort(arr) {
+  if (arr.length <= 1) {
+    return arr;  // 数组为空或只有一个元素，无需排序，直接返回
+  }
+
+  // 【第2步：选择基准值】
+  const pivot = arr[Math.floor(arr.length / 2)];  // 取中间元素作为基准
+  // 注意：取中间只是"通常表现更好"，并不能保证避免最坏情况
+  // 想真正降低最坏概率，要随机选或三数取中
+
+  // 【第3步：初始化三个数组】
+  const left = [];   // 存放比基准小的元素
+  const right = [];  // 存放比基准大的元素
+  const equal = [];  // 存放和基准相等的元素
+
+  // 【第4步：遍历分组】
+  for (const num of arr) {
+    if (num < pivot) {
+      left.push(num);      // 比基准小，进左组
+    } else if (num > pivot) {
+      right.push(num);     // 比基准大，进右组
+    } else {
+      equal.push(num);     // 和基准相等，进相等组
+    }
+  }
+
+  // 【第5步：递归合并】
+  return [...quickSort(left), ...equal, ...quickSort(right)];
+  // 左边递归排序 + 相等组 + 右边递归排序
+  // ...是展开运算符，把数组中的元素一个一个拿出来
+}
+```
+
+**执行示例**：排序 `[5, 2, 9, 1, 5, 6]`（按代码真实执行顺序）
+
+```
+第一轮：length=6，pivot 取索引 3 → 1
+  left:  []
+  equal: [1]
+  right: [5, 2, 9, 5, 6]      （保持原顺序，> 1）
+
+递归处理 [5, 2, 9, 5, 6]：length=5，pivot 取索引 2 → 9
+  left:  [5, 2, 5, 6]
+  equal: [9]
+  right: []
+
+递归处理 [5, 2, 5, 6]：length=4，pivot 取索引 2 → 5
+  left:  [2]
+  equal: [5, 5]
+  right: [6]
+
+[2] 和 [6] 长度为 1，直接返回
+
+最终合并：[] + [1] + ([2] + [5,5] + [6]) + [9]
+结果：[1, 2, 5, 5, 6, 9]
+```
+
+#### **⭐ 面试要点**
+
+- ❌ **稳定性**：不稳定排序（相等元素可能改变顺序；本实现把相等元素集中放中间，恰好保序，但标准快排不保证）
+- 💾 **空间复杂度**：**O(n)**。本实现每层都新建 `left/equal/right` 数组，总额外空间是 O(n)；递归栈深度平均 O(log n)、最坏 O(n)
+- ⏱️ **时间复杂度**：平均 O(n log n)，最坏 O(n²)（每次都取到极值）
+
+::: tip 💡 基准选择技巧
+- 随机选择：让最坏情况变成小概率事件
+- 三数取中：取首、中、末的中位数，对已排序数组更友好
+- 实际应用：直接用内置 `sort()`，手写只用来说明原理
+:::
+
+---
 
 ### 6、防抖和节流
 
@@ -563,10 +615,35 @@ window.addEventListener('scroll', throttle(() => {
 
 #### **🔍 实现对比**
 
-| 实现方式 | 优点 | 缺点 |
+| 实现方式 | 执行时机 | 缺点 |
 |----------|------|------|
-| **定时器版** | 保证首次触发 | 可能有延迟 |
-| **时间戳版** | 立即执行 | 最后一次可能不执行 |
+| **定时器版** | **尾部执行**：首次会等一个 delay，但保证最后一次一定执行 | 第一次响应有延迟 |
+| **时间戳版** | **头部执行**：首次立即执行 | 最后一次可能被丢掉（比如滚动停止的那一刻） |
+| **结合版** | 首次立即执行 + 末尾补一次 | 代码稍多，生产中推荐 |
+
+```javascript
+// 结合版：leading 立即执行，trailing 补最后一次
+function throttleFull(fn, delay) {
+  let last = 0
+  let timer = null
+  return function (...args) {
+    const now = Date.now()
+    const remaining = delay - (now - last)
+    if (remaining <= 0) {
+      clearTimeout(timer)
+      timer = null
+      last = now
+      fn.apply(this, args)
+    } else if (!timer) {
+      timer = setTimeout(() => {
+        last = Date.now()
+        timer = null
+        fn.apply(this, args)
+      }, remaining)
+    }
+  }
+}
+```
 
 ---
 
@@ -586,501 +663,9 @@ window.addEventListener('scroll', throttle(() => {
 面试时可以讨论**立即执行版防抖**和**节流防抖结合**的高级用法！
 :::
 
-### 7、JS对象转为树形结构
-
-::: info 🌳 数据结构转换
-扁平数组转树形结构是前端开发中的常见需求，特别适用于菜单、目录、组织架构等场景！
-:::
-
-#### **🎯 核心思路**
-
-将扁平数据转换为树形结构的关键是：**建立父子关系映射**！
-
-| 步骤 | 操作 | 目的 |
-|------|------|------|
-| **1** | 创建Map映射 | O(1)时间复杂度查找节点 |
-| **2** | 遍历建立关系 | 将子节点挂载到父节点 |
-| **3** | 提取根节点 | 获取最终的树形结构 |
-
-```javascript
-function buildTree(data) {
-  const tree = [];
-  const map = new Map();
-
-  // 初始化哈希表，用 id 作为键
-  data.forEach(item => {
-    map.set(item.id, { ...item, children: [] });
-  });
-
-  // 构建树
-  data.forEach(item => {
-    const node = map.get(item.id);
-    if (item.parentId === null) {
-      // 顶级节点
-      tree.push(node);
-    } else {
-      // 非顶级节点，加入父节点的 children
-      const parent = map.get(item.parentId);
-      if (parent) {
-        parent.children.push(node);
-      }
-    }
-  });
-
-  return tree;
-}
-```
-
-#### **📋 测试数据与结果**
-
-```javascript
-// 测试数据
-const input = [
-  { id: 1, name: '根节点', parentId: null },
-  { id: 2, name: '子节点 1', parentId: 1 },
-  { id: 3, name: '子节点 2', parentId: 1 },
-  { id: 4, name: '子节点 1-1', parentId: 2 },
-  { id: 5, name: '子节点 2-1', parentId: 3 },
-];
-
-const tree = buildTree(input);
-console.log(JSON.stringify(tree, null, 2));
-```
-
-::: details 🌲 输出结果展示
-
-```json
-[
-  {
-    "id": 1,
-    "name": "根节点",
-    "parentId": null,
-    "children": [
-      {
-        "id": 2,
-        "name": "子节点 1",
-        "parentId": 1,
-        "children": [
-          {
-            "id": 4,
-            "name": "子节点 1-1",
-            "parentId": 2,
-            "children": []
-          }
-        ]
-      },
-      {
-        "id": 3,
-        "name": "子节点 2",
-        "parentId": 1,
-        "children": [
-          {
-            "id": 5,
-            "name": "子节点 2-1",
-            "parentId": 3,
-            "children": []
-          }
-        ]
-      }
-    ]
-  }
-]
-```
-
-:::
-
-#### **📊 算法分析**
-
-| 指标 | 复杂度 | 说明 |
-|------|--------|------|
-| **时间复杂度** | O(n) | 两次遍历，Map查找O(1) |
-| **空间复杂度** | O(n) | Map存储和结果数组 |
-| **稳定性** | 稳定 | 保持原始数据顺序 |
-
-#### **⭐ 面试要点**
-
-- 🧠 **Map的优势**：O(1)查找，比数组遍历更高效
-- 🎯 **边界情况**：处理不存在的父节点、循环引用
-- 🛠️ **实际应用**：菜单渲染、权限树、目录结构
-- 🔄 **反向操作**：树形结构转扁平数组
-
-#### **💡 应用场景**
-
-| 场景 | 数据特点 | 应用举例 |
-|------|----------|----------|
-| **🗂️ 菜单系统** | 有层级关系 | 导航菜单、右键菜单 |
-| **📁 文件系统** | 递归嵌套 | 资源管理器、目录树 |
-| **🏢 组织架构** | 上下级关系 | 部门架构、员工层级 |
-| **🔧 分类系统** | 多级分类 | 商品分类、标签体系 |
-
-::: tip 🚀 进阶技巧
-可以扩展支持**排序**、**过滤**、**搜索**等高级功能！
-:::
-
-
-### 8、提取 URL 参数
-
-::: info 🔗 URL解析
-提取URL参数是前端开发中的常见需求，处理路由、API请求等场景必备技能！
-:::
-
-#### **🎯 核心实现**
-
-```javascript
-function parseQueryParams(url) {
-  const queryString = url.split('?')[1]; // 获取问号后面的部分
-  if (!queryString) {
-    return {}; // 如果没有查询参数，返回空对象
-  }
-
-  const params = {};
-  const pairs = queryString.split('&'); // 根据 & 拆分每个键值对
-
-  pairs.forEach(pair => {
-    const [key, value] = pair.split('='); // 根据 = 拆分键和值
-    params[decodeURIComponent(key)] = decodeURIComponent(value || ''); // 解码并处理空值
-  });
-
-  return params;
-}
-
-// 测试
-const url = 'https://example.com/page?name=John&age=30&city=New%20York';
-const result = parseQueryParams(url);
-console.log(result);
-```
-
-#### **📋 解析结果**
-
-```json
-{
-  "name": "John",
-  "age": "30", 
-  "city": "New York"
-}
-```
-
-#### **🔍 解析步骤详解**
-
-| 步骤 | 操作 | 示例 | 结果 |
-|------|------|------|------|
-| **1** | `split('?')` | `url.split('?')` | `['https://example.com/page', 'name=John&age=30&city=New%20York']` |
-| **2** | `split('&')` | `'name=John&age=30'.split('&')` | `['name=John', 'age=30', 'city=New%20York']` |
-| **3** | `split('=')` | `'name=John'.split('=')` | `['name', 'John']` |
-| **4** | `decodeURIComponent()` | `'New%20York'` | `'New York'` |
-
-#### **💡 关键要点**
-
-- ✅ **URL解码**：必须使用`decodeURIComponent()`处理特殊字符
-- 🛡️ **边界处理**：处理无参数、空值、未编码字符等情况  
-- 🔧 **扩展功能**：可以支持数组参数、嵌套对象等复杂场景
-
-#### **🚀 进阶版本**
-
-::: details 点击查看增强版实现
-
-```javascript
-function parseQueryParamsAdvanced(url) {
-  const queryString = url.split('?')[1];
-  if (!queryString) return {};
-
-  const params = {};
-  const pairs = queryString.split('&');
-
-  pairs.forEach(pair => {
-    let [key, value] = pair.split('=');
-    key = decodeURIComponent(key);
-    value = value ? decodeURIComponent(value) : '';
-
-    // 处理数组参数：key[]
-    if (key.endsWith('[]')) {
-      const arrayKey = key.slice(0, -2);
-      if (!params[arrayKey]) params[arrayKey] = [];
-      params[arrayKey].push(value);
-    }
-    // 处理嵌套对象：key[subKey]
-    else if (key.includes('[')) {
-      const [mainKey, subKey] = key.match(/([^[]+)\[(.+)\]/).slice(1);
-      if (!params[mainKey]) params[mainKey] = {};
-      params[mainKey][subKey] = value;
-    }
-    // 普通参数
-    else {
-      params[key] = value;
-    }
-  });
-
-  return params;
-}
-
-// 测试复杂场景
-const complexUrl = 'https://example.com?name=John&tags[]=tag1&tags[]=tag2&user[age]=25&user[city]=Beijing';
-console.log(parseQueryParamsAdvanced(complexUrl));
-```
-
-:::
-
-#### **⭐ 面试要点**
-
-- 🧠 **核心原理**：字符串分割与URL解码
-- 🛡️ **安全性**：防范XSS攻击，注意参数验证
-- 📚 **现代API**：`URLSearchParams`、`new URL()`等浏览器原生API
-- ⚡ **性能考虑**：大数据量时的处理策略
-
-::: tip 🎯 实际应用
-- 🛒 **电商网站**：商品筛选、分页参数
-- 🔍 **搜索功能**：关键词、过滤条件
-- 📊 **数据分析**：UTM参数、统计标识
-:::
-
 ---
 
-### 9、交换a,b的值
-
-::: tip 🔄 变量交换
-不使用临时变量交换两个值是面试中的基础算法题，考察对位运算和ES6特性的理解！
-:::
-
-#### **📊 方法对比**
-
-| 方法 | 可读性 | 性能 | 安全性 | 推荐指数 |
-|------|--------|------|--------|----------|
-| **数组解构** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **加减法** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
-| **异或运算** | ⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ |
-
----
-
-#### **✅ 方法1：数组解构（推荐）**
-
-```javascript
-let a = 5, b = 3;
-
-[a, b] = [b, a]; // ES6解构赋值，一行搞定
-
-console.log(a, b); // 输出：3, 5
-```
-
-::: tip 🌟 优势
-- 代码简洁，可读性最好
-- 支持所有数据类型
-- 现代JavaScript首选方法
-:::
-
----
-
-#### **➕ 方法2：加减法**
-
-```javascript
-let a = 5, b = 3;
-
-a = a + b; // a = 8 (5+3)
-b = a - b; // b = 5 (8-3) 
-a = a - b; // a = 3 (8-5)
-
-console.log(a, b); // 输出：3, 5
-```
-
-::: warning ⚠️ 注意事项
-- **数值溢出**：大数相加可能超出安全范围
-- **类型限制**：只适用于数字类型
-- **精度问题**：浮点数可能有精度损失
-:::
-
----
-
-#### **🔀 方法3：异或（XOR）运算**
-
-```javascript
-let a = 5, b = 3;
-
-a = a ^ b; // a = 6 (0101 ^ 0011 = 0110)
-b = a ^ b; // b = 5 (0110 ^ 0011 = 0101)  
-a = a ^ b; // a = 3 (0110 ^ 0101 = 0011)
-
-console.log(a, b); // 输出：3, 5
-```
-
-::: info 💡 异或原理
-异或运算满足交换律和结合律：
-- `a ^ a = 0`（相同为0）
-- `a ^ 0 = a`（与0异或不变）
-- `(a ^ b) ^ a = b`（可逆性）
-
-**三步原理：**
-1. `a = a ^ b` （存储异或结果）
-2. `b = a ^ b` = `(a ^ b) ^ b` = `a` （还原a）
-3. `a = a ^ b` = `(a ^ b) ^ a` = `b` （还原b）
-:::
-
----
-
-#### **🎯 面试要点**
-
-| 考察点 | 重点说明 |
-|--------|----------|
-| **ES6特性** | 解构赋值的灵活应用 |
-| **位运算** | 异或运算的理解和应用 |
-| **边界情况** | 数值溢出、类型限制、精度问题 |
-| **性能对比** | 不同方法的执行效率 |
-
-#### **💡 选择建议**
-
-| 场景 | 推荐方法 |
-|------|----------|
-| **日常开发** | 🌟 数组解构 |
-| **算法竞赛** | ⚡ 加减法或异或 |
-| **面试展示** | 🎚️ 全部掌握，对比分析 |
-
-::: tip 🚀 进阶技巧
-可以讨论**对象属性交换**、**数组元素交换**等扩展场景！
-:::
-
-### 10、1到100求和
-
-::: info 🔢 数学基础
-1到100求和看似简单，但能考察多种编程思想和算法复杂度分析能力！
-:::
-
-#### **📊 方法对比分析**
-
-| 方法 | 时间复杂度 | 空间复杂度 | 可读性 | 面试亮点 |
-|------|------------|------------|--------|----------|
-| **循环求和** | O(n) | O(1) | ⭐⭐⭐⭐⭐ | 基础扎实 |
-| **数学公式** | O(1) | O(1) | ⭐⭐⭐⭐⭐ | 数学思维 |
-| **递归求和** | O(n) | O(n) | ⭐⭐⭐ | 递归理解 |
-| **reduce函数** | O(n) | O(1) | ⭐⭐⭐⭐ | 函数式编程 |
-
----
-
-#### **🔄 方法一：普通循环（最基础）**
-
-```javascript
-let sum = 0;
-for (let i = 1; i <= 100; i++) {
-  sum += i;
-}
-console.log("循环求和:", sum); // 5050
-```
-
-::: tip 💡 优点
-- 思路清晰，易于理解
-- 适用性广，可处理任意范围
-- 内存占用低，空间复杂度O(1)
-:::
-
----
-
-#### **⚡ 方法二：数学公式（最优解）**
-
-```javascript
-// 高斯求和公式：(首项 + 末项) × 项数 ÷ 2
-const sumFormula = (1 + 100) * 100 / 2;
-console.log("公式求和:", sumFormula); // 5050
-```
-
-::: danger 🎯 面试重点
-**时间复杂度O(1)**，这是最优解！必须记住高斯求和公式：
-```
-S = n(a₁ + aₙ) / 2
-```
-:::
-
-#### **📐 公式推导**
-```
-1 + 2 + 3 + ... + 100
-100 + 99 + 98 + ... + 1
-------------------------
-101 + 101 + 101 + ... + 101 (100个)
-= 100 × 101 / 2 = 5050
-```
-
----
-
-#### **🔄 方法三：递归（展示递归思维）**
-
-```javascript
-function sumRecursive(n) {
-  if (n === 1) return 1;  // 递归出口
-  return n + sumRecursive(n - 1);  // 递归公式
-}
-console.log("递归求和:", sumRecursive(100)); // 5050
-```
-
-::: warning ⚠️ 注意事项
-- **栈溢出风险**：大数字可能导致栈溢出
-- **性能较差**：相比循环有额外的函数调用开销
-- **面试价值**：展示递归思维能力
-
-**递归分析：**
-- 时间复杂度：O(n)
-- 空间复杂度：O(n) - 递归栈
-:::
-
----
-
-#### **🎨 方法四：reduce（函数式编程）**
-
-```javascript
-const sumReduce = Array.from({length: 100}, (_, i) => i + 1)
-  .reduce((acc, cur) => acc + cur, 0);
-console.log("reduce求和:", sumReduce); // 5050
-```
-
-::: tip 🌟 亮点
-- **函数式编程**：展示现代JavaScript编程风格
-- **链式调用**：代码简洁优雅
-- **扩展性强**：易于添加过滤、映射等操作
-
-::: details 🔍 reduce方法详解
-
-```javascript
-// 创建数组：[1, 2, 3, ..., 100]
-Array.from({length: 100}, (_, i) => i + 1)
-  .reduce((accumulator, currentValue) => {
-    return accumulator + currentValue;
-  }, 0); // 初始值为0
-```
-
-- `accumulator`：累积器，上一次返回的值
-- `currentValue`：当前处理的元素
-- `0`：初始值
-:::
-
----
-
-#### **⭐ 面试要点**
-
-| 考察维度 | 重点关注 |
-|----------|----------|
-| **算法思维** | 数学公式的理解和应用 |
-| **复杂度分析** | 时间和空间复杂度的计算 |
-| **编程范式** | 命令式vs函数式编程 |
-| **边界处理** | 大数处理、异常情况 |
-
-#### **🚀 扩展思考**
-
-```javascript
-// 通用求和函数
-function rangeSum(start, end) {
-  if (start > end) [start, end] = [end, start]; // 交换确保start <= end
-  
-  // 数学公式：等差数列求和
-  return (end - start + 1) * (start + end) / 2;
-}
-
-console.log(rangeSum(1, 100));    // 5050
-console.log(rangeSum(50, 150));   // 7625  
-console.log(rangeSum(100, 1));    // 5050（自动处理）
-```
-
-::: tip 💡 记忆技巧
-**面试时优先说数学公式，然后说其他方法展示编程多样性！**
-:::
-
----
-
-### 11、函数柯里化（面试高阶题）
+### 7、函数柯里化（面试高阶题）
 
 ::: danger 🎓 高阶函数
 函数柯里化是JavaScript面试中的高阶题目，考察函数式编程思想和闭包理解！
@@ -1144,16 +729,25 @@ console.log(curriedAdd(1)(2, 3)); // 6
 
 #### **场景1：创建专用函数**
 ```javascript
-// 通用加法函数
-const add10 = curriedAdd(10);
-console.log(add10(5)(5)); // 20
-console.log(add10(20));    // 30
+// 注意：curry 靠 fn.length 判断"参数够了没"
+// add(a,b,c) 的 length 是 3，所以 add10 只预置了 1 个参数
+const add10 = curriedAdd(10)
+console.log(add10(5)(5))   // 20   → 10 + 5 + 5
+console.log(add10(20)(30)) // 60   → 10 + 20 + 30
+// console.log(add10(20))  // 返回的是函数，不是 30（参数还没凑够）
+
+// 只想要"加 10"这种二元偏函数，用 curry 包装二元函数更直观
+const add = curry((a, b) => a + b)
+const add10Only = add(10)
+console.log(add10Only(20)) // 30
 
 // 乘法柯里化
-const multiply = curry((a, b) => a * b);
-const double = multiply(2);  // 乘以2的专用函数
-console.log(double(5));      // 10
+const multiply = curry((a, b) => a * b)
+const double = multiply(2)
+console.log(double(5))     // 10
 ```
+
+> ⚠️ `fn.length` 只统计**第一个默认参数之前**的形参数量，遇到 `function f(a, b = 1) {}` 时 `length` 是 1，柯里化会提前执行——这是手写 curry 的经典坑。
 
 #### **场景2：表单验证**
 ```javascript
@@ -1261,7 +855,308 @@ console.log(curriedAddAdvanced('_', '_')(1, 2, 3)); // 6
 
 ---
 
-### 12、Promise手写实现（面试高频）
+### 8、手写 call / apply / bind
+
+**一句话原理**：把函数临时挂到目标对象上调用，`this` 自然就指向它了（"谁调用指向谁"）。
+
+```javascript
+Function.prototype.myCall = function (context, ...args) {
+  // 非严格模式下 null/undefined 会指向全局对象
+  context = context == null ? globalThis : Object(context)
+
+  const key = Symbol('fn')       // 用 Symbol 避免覆盖对象上的同名属性
+  context[key] = this            // this 就是调用 myCall 的那个函数
+  const result = context[key](...args)
+  delete context[key]            // 用完必须删，否则污染对象
+  return result
+}
+
+Function.prototype.myApply = function (context, args = []) {
+  return this.myCall(context, ...args)
+}
+
+Function.prototype.myBind = function (context, ...args) {
+  const fn = this
+  // bind 返回的函数还能被 new，所以要判断是否作为构造函数
+  function bound(...rest) {
+    const isNew = this instanceof bound
+    return fn.apply(isNew ? this : context, [...args, ...rest])
+  }
+  if (fn.prototype) bound.prototype = Object.create(fn.prototype)
+  return bound
+}
+```
+
+> 💡 三个记忆点：`apply` 收数组、`call` 收参数列表、`bind` 返回**新函数**（且可被 `new`，此时 this 失效）。
+
+---
+
+### 9、提取 URL 参数
+
+::: info 🔗 URL解析
+提取URL参数是前端开发中的常见需求，处理路由、API请求等场景必备技能！
+:::
+
+#### **🎯 标准答案：URLSearchParams（一行搞定）**
+
+```javascript
+function getQueryParams(url) {
+  const search = new URL(url, location.origin).searchParams
+  return Object.fromEntries(search)
+}
+
+getQueryParams('https://example.com/page?name=John&age=30&city=New%20York')
+// { name: 'John', age: '30', city: 'New York' }
+```
+
+浏览器原生 API 会正确处理 `=`、`+`（转空格）、`#` 片段和中文编码，**实际项目优先用它**。
+
+#### **🛠 手写实现（面试让你"不调 API"时用）**
+
+```javascript
+function parseQueryParams(url) {
+  // 先去掉 hash，否则 # 后面的内容会混进参数
+  const queryString = url.split('#')[0].split('?')[1]
+  if (!queryString) return {}
+
+  const params = {}
+  for (const pair of queryString.split('&')) {
+    if (!pair) continue
+    const idx = pair.indexOf('=')
+    // 用 indexOf 找第一个 =，值里剩下的 = 会保留
+    const key = idx === -1 ? pair : pair.slice(0, idx)
+    const value = idx === -1 ? '' : pair.slice(idx + 1)
+    const k = decodeURIComponent(key.replace(/\+/g, ' '))
+    const v = decodeURIComponent(value.replace(/\+/g, ' '))
+    // 同名参数（tag=a&tag=b）合并成数组
+    params[k] = k in params ? [].concat(params[k], v) : v
+  }
+  return params
+}
+```
+
+> ⚠️ 面试官常挖的三个坑：① `split('=')` 会截断 `token=a==` 这种值；② 不处理 `#` 片段；③ `+` 在表单编码里代表空格，`decodeURIComponent` 不会自动转。
+
+#### **📋 解析结果**
+
+```json
+{
+  "name": "John",
+  "age": "30", 
+  "city": "New York"
+}
+```
+
+#### **🔍 解析步骤详解**
+
+| 步骤 | 操作 | 示例 | 结果 |
+|------|------|------|------|
+| **1** | `split('?')` | `url.split('?')` | `['https://example.com/page', 'name=John&age=30&city=New%20York']` |
+| **2** | `split('&')` | `'name=John&age=30'.split('&')` | `['name=John', 'age=30', 'city=New%20York']` |
+| **3** | `split('=')` | `'name=John'.split('=')` | `['name', 'John']` |
+| **4** | `decodeURIComponent()` | `'New%20York'` | `'New York'` |
+
+#### **💡 关键要点**
+
+- ✅ **URL解码**：必须使用`decodeURIComponent()`处理特殊字符
+- 🛡️ **边界处理**：处理无参数、空值、未编码字符等情况  
+- 🔧 **扩展功能**：可以支持数组参数、嵌套对象等复杂场景
+
+#### **🚀 进阶版本**
+
+::: details 点击查看增强版实现
+
+```javascript
+function parseQueryParamsAdvanced(url) {
+  const queryString = url.split('?')[1];
+  if (!queryString) return {};
+
+  const params = {};
+  const pairs = queryString.split('&');
+
+  pairs.forEach(pair => {
+    let [key, value] = pair.split('=');
+    key = decodeURIComponent(key);
+    value = value ? decodeURIComponent(value) : '';
+
+    // 处理数组参数：key[]
+    if (key.endsWith('[]')) {
+      const arrayKey = key.slice(0, -2);
+      if (!params[arrayKey]) params[arrayKey] = [];
+      params[arrayKey].push(value);
+    }
+    // 处理嵌套对象：key[subKey]
+    else if (key.includes('[')) {
+      const [mainKey, subKey] = key.match(/([^[]+)\[(.+)\]/).slice(1);
+      if (!params[mainKey]) params[mainKey] = {};
+      params[mainKey][subKey] = value;
+    }
+    // 普通参数
+    else {
+      params[key] = value;
+    }
+  });
+
+  return params;
+}
+
+// 测试复杂场景
+const complexUrl = 'https://example.com?name=John&tags[]=tag1&tags[]=tag2&user[age]=25&user[city]=Beijing';
+console.log(parseQueryParamsAdvanced(complexUrl));
+```
+
+:::
+
+#### **⭐ 面试要点**
+
+- 🧠 **核心原理**：字符串分割与URL解码
+- 🛡️ **安全性**：防范XSS攻击，注意参数验证
+- 📚 **现代API**：`URLSearchParams`、`new URL()`等浏览器原生API
+- ⚡ **性能考虑**：大数据量时的处理策略
+
+::: tip 🎯 实际应用
+- 🛒 **电商网站**：商品筛选、分页参数
+- 🔍 **搜索功能**：关键词、过滤条件
+- 📊 **数据分析**：UTM参数、统计标识
+:::
+
+---
+
+### 10、JS对象转为树形结构
+
+::: info 🌳 数据结构转换
+扁平数组转树形结构是前端开发中的常见需求，特别适用于菜单、目录、组织架构等场景！
+:::
+
+#### **🎯 核心思路**
+
+将扁平数据转换为树形结构的关键是：**建立父子关系映射**！
+
+| 步骤 | 操作 | 目的 |
+|------|------|------|
+| **1** | 创建Map映射 | O(1)时间复杂度查找节点 |
+| **2** | 遍历建立关系 | 将子节点挂载到父节点 |
+| **3** | 提取根节点 | 获取最终的树形结构 |
+
+```javascript
+function buildTree(data) {
+  const tree = [];
+  const map = new Map();
+
+  // 初始化哈希表，用 id 作为键
+  data.forEach(item => {
+    map.set(item.id, { ...item, children: [] });
+  });
+
+  // 构建树
+  data.forEach(item => {
+    const node = map.get(item.id);
+    // 判断根节点：父级不在数据里，就是根
+    // 比 === null 更稳：真实接口常用 0 / '' / undefined 表示根
+    if (!map.has(item.parentId)) {
+      tree.push(node);
+    } else {
+      // 非顶级节点，加入父节点的 children
+      const parent = map.get(item.parentId);
+      parent.children.push(node);
+    }
+  });
+
+  return tree;
+}
+```
+
+> ⚠️ 两个边界面试官爱问：① `parentId` 用 `0`、`''`、`undefined` 表示根时，`=== null` 会把所有数据丢掉；② 父节点不存在（脏数据）的"孤儿节点"，用 `!map.has(parentId)` 判断后会自动归到根，不会丢。
+
+#### **📋 测试数据与结果**
+
+```javascript
+// 测试数据
+const input = [
+  { id: 1, name: '根节点', parentId: null },
+  { id: 2, name: '子节点 1', parentId: 1 },
+  { id: 3, name: '子节点 2', parentId: 1 },
+  { id: 4, name: '子节点 1-1', parentId: 2 },
+  { id: 5, name: '子节点 2-1', parentId: 3 },
+];
+
+const tree = buildTree(input);
+console.log(JSON.stringify(tree, null, 2));
+```
+
+::: details 🌲 输出结果展示
+
+```json
+[
+  {
+    "id": 1,
+    "name": "根节点",
+    "parentId": null,
+    "children": [
+      {
+        "id": 2,
+        "name": "子节点 1",
+        "parentId": 1,
+        "children": [
+          {
+            "id": 4,
+            "name": "子节点 1-1",
+            "parentId": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "name": "子节点 2",
+        "parentId": 1,
+        "children": [
+          {
+            "id": 5,
+            "name": "子节点 2-1",
+            "parentId": 3,
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+:::
+
+#### **📊 算法分析**
+
+| 指标 | 复杂度 | 说明 |
+|------|--------|------|
+| **时间复杂度** | O(n) | 两次遍历，Map查找O(1) |
+| **空间复杂度** | O(n) | Map存储和结果数组 |
+| **稳定性** | 稳定 | 保持原始数据顺序 |
+
+#### **⭐ 面试要点**
+
+- 🧠 **Map的优势**：O(1)查找，比数组遍历更高效
+- 🎯 **边界情况**：处理不存在的父节点、循环引用
+- 🛠️ **实际应用**：菜单渲染、权限树、目录结构
+- 🔄 **反向操作**：树形结构转扁平数组
+
+#### **💡 应用场景**
+
+| 场景 | 数据特点 | 应用举例 |
+|------|----------|----------|
+| **🗂️ 菜单系统** | 有层级关系 | 导航菜单、右键菜单 |
+| **📁 文件系统** | 递归嵌套 | 资源管理器、目录树 |
+| **🏢 组织架构** | 上下级关系 | 部门架构、员工层级 |
+| **🔧 分类系统** | 多级分类 | 商品分类、标签体系 |
+
+::: tip 🚀 进阶技巧
+可以扩展支持**排序**、**过滤**、**搜索**等高级功能！
+:::
+
+---
+
+### 11、Promise手写实现（面试高频）
 
 ::: danger 🔥 面试必考
 Promise手写实现是JavaScript面试中的经典高难度题目，必须掌握其核心原理和实现细节！
@@ -1295,99 +1190,135 @@ graph TD
 #### **💻 Promise完整实现**
 
 ```javascript
+const isFn = (v) => typeof v === 'function'
+
+// Promise 回调是"微任务"，不是"宏任务"
+const microtask = typeof queueMicrotask === 'function'
+  ? queueMicrotask
+  : (fn) => setTimeout(fn, 0)   // 老环境降级，面试时说明即可
+
 class MyPromise {
   constructor(executor) {
-    // 初始化状态和值
-    this.state = 'pending';
-    this.value = undefined;
-    this.reason = undefined;
-    
-    // 回调队列
-    this.onResolvedCallbacks = [];
-    this.onRejectedCallbacks = [];
+    this.state = 'pending'
+    this.value = undefined
+    this.onFulfilledCallbacks = []
+    this.onRejectedCallbacks = []
 
-    // resolve函数
     const resolve = (value) => {
-      if (this.state === 'pending') {
-        this.state = 'fulfilled';
-        this.value = value;
-        // 异步执行所有成功回调
-        setTimeout(() => {
-          this.onResolvedCallbacks.forEach(fn => fn());
-        });
-      }
-    };
+      if (this.state !== 'pending') return
 
-    // reject函数
-    const reject = (reason) => {
-      if (this.state === 'pending') {
-        this.state = 'rejected';
-        this.reason = reason;
-        // 异步执行所有失败回调
-        setTimeout(() => {
-          this.onRejectedCallbacks.forEach(fn => fn());
-        });
+      // 关键：resolve 一个 thenable/Promise，要继续展开，而不是当成值
+      if (value && (typeof value === 'object' || typeof value === 'function') && isFn(value.then)) {
+        return value.then(resolve, reject)
       }
-    };
+
+      this.state = 'fulfilled'
+      this.value = value
+      this.onFulfilledCallbacks.forEach(fn => fn())
+    }
+
+    const reject = (reason) => {
+      if (this.state !== 'pending') return
+      this.state = 'rejected'
+      this.value = reason
+      this.onRejectedCallbacks.forEach(fn => fn())
+    }
 
     try {
-      executor(resolve, reject);
-    } catch (error) {
-      reject(error);
+      executor(resolve, reject)
+    } catch (e) {
+      reject(e)
     }
   }
 
   then(onFulfilled, onRejected) {
-    // 参数可选性处理
-    onFulfilled = typeof onFulfilled === 'function' ? onFulfilled : value => value;
-    onRejected = typeof onRejected === 'function' ? onRejected : reason => { throw reason; };
+    // 参数不是函数就"透传"
+    onFulfilled = isFn(onFulfilled) ? onFulfilled : v => v
+    onRejected = isFn(onRejected) ? onRejected : e => { throw e }
 
-    return new MyPromise((resolve, reject) => {
-      // 处理成功状态
-      const handleFulfilled = () => {
+    const promise2 = new MyPromise((resolve, reject) => {
+      const handle = (handler, val) => microtask(() => {
         try {
-          const result = onFulfilled(this.value);
-          resolve(result);
-        } catch (error) {
-          reject(error);
+          const x = handler(val)
+          if (x === promise2) {
+            return reject(new TypeError('Chaining cycle detected'))  // 返回自己会死循环
+          }
+          if (x && (typeof x === 'object' || typeof x === 'function') && isFn(x.then)) {
+            x.then(resolve, reject)   // then 返回 Promise 时继续展开
+          } else {
+            resolve(x)
+          }
+        } catch (e) {
+          reject(e)
         }
-      };
+      })
 
-      // 处理失败状态
-      const handleRejected = () => {
-        try {
-          const result = onRejected(this.reason);
-          resolve(result);
-        } catch (error) {
-          reject(error);
-        }
-      };
-
-      // 根据当前状态执行相应操作
       if (this.state === 'fulfilled') {
-        setTimeout(handleFulfilled);
+        handle(onFulfilled, this.value)
       } else if (this.state === 'rejected') {
-        setTimeout(handleRejected);
+        handle(onRejected, this.value)
       } else {
-        // pending状态，加入回调队列
-        this.onResolvedCallbacks.push(handleFulfilled);
-        this.onRejectedCallbacks.push(handleRejected);
+        // pending：先存起来，等 resolve/reject 时再统一走微任务
+        this.onFulfilledCallbacks.push(() => handle(onFulfilled, this.value))
+        this.onRejectedCallbacks.push(() => handle(onRejected, this.value))
       }
-    });
+    })
+
+    return promise2
   }
 
   catch(onRejected) {
-    return this.then(null, onRejected);
+    return this.then(null, onRejected)
   }
 
-  // 静态方法：resolve
+  finally(cb) {
+    return this.then(
+      v => MyPromise.resolve(cb()).then(() => v),
+      e => MyPromise.resolve(cb()).then(() => { throw e })
+    )
+  }
+
   static resolve(value) {
-    return new MyPromise(resolve => resolve(value));
+    if (value instanceof MyPromise) return value
+    return new MyPromise(resolve => resolve(value))
   }
 
-  // 静态方法：reject
   static reject(reason) {
-    return new MyPromise((_, reject) => reject(reason));
+    return new MyPromise((_, reject) => reject(reason))
+  }
+
+  static all(list) {
+    return new MyPromise((resolve, reject) => {
+      const res = []
+      let count = 0
+      if (!list.length) return resolve(res)
+      list.forEach((p, i) => {
+        MyPromise.resolve(p).then(v => {
+          res[i] = v
+          if (++count === list.length) resolve(res)
+        }, reject)
+      })
+    })
+  }
+
+  static allSettled(list) {
+    return new MyPromise(resolve => {
+      const res = []
+      let count = 0
+      if (!list.length) return resolve(res)
+      list.forEach((p, i) => {
+        MyPromise.resolve(p).then(
+          v => { res[i] = { status: 'fulfilled', value: v }; if (++count === list.length) resolve(res) },
+          e => { res[i] = { status: 'rejected', reason: e }; if (++count === list.length) resolve(res) }
+        )
+      })
+    })
+  }
+
+  static race(list) {
+    return new MyPromise((resolve, reject) => {
+      list.forEach(p => MyPromise.resolve(p).then(resolve, reject))
+    })
   }
 }
 ```
@@ -1405,20 +1336,20 @@ if (this.state === 'pending') {
 }
 ```
 
-#### **2. 异步执行**
+#### **2. 异步执行（最容易答错）**
 ```javascript
-// 使用setTimeout模拟异步，确保then回调在下一轮事件循环执行
-setTimeout(() => {
-  this.onResolvedCallbacks.forEach(fn => fn());
-});
+// then 回调必须是"微任务"，用 queueMicrotask（或 Promise.resolve().then）
+microtask(() => {
+  // 这里才是 then 的回调
+})
 ```
+
+> ⚠️ 千万别用 `setTimeout` 代替：那会变成宏任务，`Promise.then` 与 `setTimeout` 的执行顺序会全错（经典输出题必翻车）。
 
 #### **3. 链式调用**
 ```javascript
-// then方法返回新的Promise实例
-return new MyPromise((resolve, reject) => {
-  // 处理回调，决定新Promise的状态
-});
+// then 返回新 Promise；回调的返回值决定新 Promise 的状态
+// 如果返回值本身是 Promise/thenable，要"展开"它，而不是当成普通值
 ```
 
 #### **4. 错误处理**
@@ -1438,10 +1369,10 @@ try {
 | 考察点 | 重点内容 |
 |--------|----------|
 | **状态机制** | 三种状态转换，不可逆特性 |
-| **异步执行** | 为什么需要setTimeout异步执行回调 |
-| **链式调用** | then方法如何返回新Promise |
-| **错误处理** | 异常捕获和传递机制 |
-| **回调队列** | pending状态时的回调管理 |
+| **异步执行** | 回调必须放**微任务**（`queueMicrotask`），不能用 `setTimeout` |
+| **链式调用** | `then` 返回新 Promise，并对 thenable 做展开 |
+| **错误处理** | 异常捕获 + 错误穿透（`catch` 本质是 `then(null, fn)`） |
+| **静态方法** | `all` 短路失败、`allSettled` 不短路、`race` 取第一个落定 |
 
 #### **🎯 核心优势**
 
@@ -1485,9 +1416,39 @@ MyPromise.reject('直接失败')
 :::
 
 ::: warning ⚠️ 面试陷阱
-- **异步执行**：回调必须异步执行（用setTimeout）
-- **状态不可逆**：pending只能改变一次
-- **参数校验**：then的回调参数可能是非函数
-- **错误穿透**：catch的本质是then(null, onRejected)
+- **异步执行**：回调必须放微任务（`queueMicrotask`），**不能用 `setTimeout`**
+- **状态不可逆**：pending 只能改变一次
+- **参数校验**：then 的回调参数可能是非函数，要做透传
+- **错误穿透**：`catch` 的本质是 `then(null, onRejected)`
+- **thenable 展开**：`resolve(promise)` 不能把 Promise 当普通值存起来
 :::
 
+---
+
+### 12、并发控制（限制并发请求数）
+
+**场景**：100 个请求不能一把梭，最多同时发 5 个。核心是**维护一个"在跑任务"池，完成一个补一个**。
+
+```javascript
+async function limitConcurrency(tasks, limit = 5) {
+  const results = []
+  let index = 0
+
+  async function worker() {
+    while (index < tasks.length) {
+      const current = index++         // 取任务要同步自增，避免并发取到同一个
+      results[current] = await tasks[current]().catch(e => ({ error: e }))
+    }
+  }
+
+  // 起 limit 个 worker，各自不断取任务
+  await Promise.all(Array.from({ length: limit }, worker))
+  return results
+}
+
+// 用法
+const tasks = urls.map(url => () => fetch(url).then(r => r.json()))
+const data = await limitConcurrency(tasks, 5)
+```
+
+> 💡 面试要点：结果要**按原顺序**放回 `results[当前索引]`；任务用"函数数组"而不是"Promise 数组"，否则 Promise 在创建时就已经并发执行了。

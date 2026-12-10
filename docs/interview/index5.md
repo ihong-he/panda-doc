@@ -4,12 +4,22 @@ outline: deep
 
 # 📱 小程序 & 📊 可视化大屏
 
-::: tip 📚 面试小贴士
-本文档覆盖微信小程序和可视化大屏开发的核心知识点，帮你快速掌握企业面试重点！小程序部分包含2025年最新写法变化，大屏部分聚焦实战经验和性能优化。
+## 📖 本篇导读
+
+::: tip 一句话定位
+小程序与数据大屏两块独立业务：前者考"工程与性能"，后者考"适配与图表"。
 :::
 
-## 📑 目录表
-[[toc]]
+| 板块 | 题量 | 核心内容 |
+|------|------|----------|
+| 小程序 | 10 | 文件结构、生命周期、登录、头像昵称、分包、启动优化 |
+| 可视化大屏 | 3 | 图表选型、屏幕适配、大数据量渲染 |
+
+**怎么用这篇笔记**
+
+- 小程序优先看 **生命周期、登录、分包、启动优化** 四题，其余按项目经历挑；
+- 大屏记住一条主线：**选图 → 适配 → 性能**，适配方案答"缩放 + 图表 resize"最稳；
+- 政策类内容（头像昵称、包体积）答题时加一句"以当前官方文档为准"。
 
 ## 📱 一、小程序
 
@@ -61,26 +71,24 @@ outline: deep
 
 **🎨 五大组件（面试常问）：**
 
-<div class="grid">
-
 ```html
-<!-- 1. 万能容器 -->
-<view>相当于div，布局用的</view>
+<!-- 1. 万能容器：相当于 div -->
+<view class="box">布局容器</view>
 
-<!-- 2. 文本显示 -->
-<text>显示文字，比直接写字更规范</text>
+<!-- 2. 文本：只有 text 里的文字才能被长按选中、被 copy -->
+<text>一段文字</text>
 
-<!-- 3. 按钮组件 -->
-<button bindtap="handleClick">可以加各种事件</button>
+<!-- 3. 按钮：open-type 可以做授权、分享、客服 -->
+<button bindtap="handleClick">点我</button>
 
-<!-- 4. 图片组件 -->
-<image src="/path/to/image" />支持网络和本地图片</image>
+<!-- 4. 图片：默认 320x240，必须显式给宽高或 mode -->
+<image src="{{ imgUrl }}" mode="aspectFill" />
 
-<!-- 5. 输入框 -->
-<input placeholder="收集用户输入的" />
+<!-- 5. 输入框：bindinput 拿实时输入 -->
+<input placeholder="请输入" bindinput="onInput" />
 ```
 
-</div>
+> 💡 记忆点：小程序没有 `div/span/p`，容器用 `view`、文字用 `text`、图片用 `image`；`text` 是唯一支持长按选中的文本组件。
 
 **⚡ 五大API（必须掌握）：**
 
@@ -102,7 +110,6 @@ outline: deep
 
 **🌟 方式一：全局变量（简单粗暴）**
 
-
 <Badge type="warning" text="适合：公共数据" />
 
 ```js
@@ -117,7 +124,6 @@ App({
 const app = getApp()
 app.globalData.userInfo = '用户信息'
 ```
-
 
 **🚀 方式二：URL传参（最常用）**
 
@@ -135,126 +141,17 @@ onLoad: function(options) {
 }
 ```
 
-
 **💾 方式三：本地缓存（数据持久化）**
 
 <Badge type="info" text="最适合：长期保存" />
 
 用`wx.setStorageSync`存，`wx.getStorageSync`取，关了小程序数据还在。
 
-
 ::: tip 💬 面试技巧
 问哪种方式好？URL传参最规范，全局变量适合存公共数据，缓存适合需要长期保存的数据。
 :::
 
-### 🔥 5、小程序启动慢怎么优化？
-
-::: danger ⚡ 性能优化
-小程序启动速度直接影响用户体验，这是面试高频考点！
-:::
-
-**📦 包体积优化（立竿见影）：**
-
-- 🔄 **分包加载** <Badge type="tip" text="首选" /> - 主包只放核心页面，其他功能分包
-- 🖼️ **图片压缩** - 用tinypng压缩，支持webp就更好了
-- 📝 **代码复用** - 组件化开发，减少重复代码
-
-**🌐 请求优化（用户体验）：**
-
-- ⚡ **关键数据优先** - onLoad时先请求核心数据，次要数据后请求
-- 📦 **合并请求** - 一次请求多拿数据，减少请求次数
-- 💾 **缓存策略** - 不常变的数据用CDN缓存
-- 🚀 **预加载** - 提前加载可能用到的数据
-
-**🎨 渲染优化（性能提升）：**
-
-- 🖼️ **图片懒加载** - 滚动到可视区域再加载
-- ⚙️ **setData优化** - 不要一次设置太多数据，分批处理
-- 🌳 **减少节点** - DOM层级不要太深
-
-::: tip 💡 记忆口诀
-> 分包减体积、缓存提速度、懒加载省流量、setData要克制。
-:::
-
-### 6、小程序分包怎么用？
-
-::: tip 📦 分包加载
-分包就像把大房子分成几个小房间，按需进入，解决主包体积限制问题！
-:::
-
-**🤔 为什么要分包：**
-
-- ⚠️ **主包/单个分包不能超过2M** <Badge type="danger" text="限制" />
-- 📦 **整个小程序所有分包总大小不超过20M**（服务商代开发的小程序）或**30M**（企业/个人自己开发的小程序）
-- 🚀 **提升首屏加载速度**
-
-**⚙️ 怎么配置分包：**
-
-```json
-// app.json
-{
-  "subPackages": [
-    {
-      "root": "packageA",        // 分包根目录路径
-      "pages": ["page1", "page2"], // 分包包含的页面文件
-      "name": "pack1"            // 分包别名（可选，用于独立分包预下载）
-    }
-  ]
-}
-```
-
-**📁 目录结构：**
-
-```
-├── app.js
-├── pages/           // 主包页面
-└── packageA/        // 分包目录
-    ├── page1/
-    └── page2/
-```
-
-**🔄 动态加载分包：**
-
-<details>
-<summary>查看加载代码</summary>
-
-```js
-wx.loadSubPackage({
-  name: 'pack1',
-  success(res) {
-    // 分包加载成功
-  }
-})
-```
-
-</details>
-
-**⚡ 分包预加载：**
-
-<details>
-<summary>查看预加载配置</summary>
-
-```json
-// app.json
-{
-  "preloadRule": {
-    "pages/index/index": {
-      "network": "wifi",
-      "packages": ["pack1"]
-    }
-  }
-}
-```
-
-</details>
-
-::: warning ❓ 面试常问
-- 分包和主包的区别？主包必须包含首页、tabBar页面
-- 分包什么时候加载？用户访问分包页面时加载
-- 如何优化分包体验？设置预加载规则
-:::
-
-### 7、小程序登录流程是怎样的？
+### 5、小程序登录流程是怎样的？
 
 <!-- ![An image](/img/wx-login.jpg) -->
 
@@ -282,16 +179,30 @@ graph LR
 5. 💾 **存储登录状态** - 小程序存储token，后续请求带上这个token
 
 **⚠️ 关键点记住：**
-- code是**一次性**的，用完就废
-- openid是用户**唯一标识**，永久有效
-- session_key是**解密密钥**，要保存在服务器
-- 登录态管理用**token或session**
+- code是**一次性**的，有效期约 5 分钟，用完就废
+- openid是用户**唯一标识**，永久有效；**unionid** 用于同主体下多应用打通
+- session_key是**解密密钥**，只能保存在服务器，绝不能下发前端
+- 登录态管理用**token**，并给 token 设过期时间
+
+**🔁 登录态会过期，怎么续？**
+
+1. 前端启动时调 `wx.checkSession()`，检查微信侧登录态是否还有效；
+2. 失效就重新 `wx.login()` 拿新 code，走一遍换 token；
+3. 业务接口返回 401 时，静默重新登录并重试一次，别直接弹登录页；
+4. token 建议放 `storage`，请求拦截器统一带上。
+
+```js
+wx.checkSession({
+  success() { /* 仍然有效 */ },
+  fail() { wx.login({ success: ({ code }) => relogin(code) }) }
+})
+```
 
 ::: warning ❓ 面试常问
 code过期了怎么办？重新调用`wx.login()`获取新code。
 :::
 
-### 🔥 8、怎么获取用户头像和昵称？（2025年最新）
+### 🔥 6、怎么获取用户头像和昵称？（2022-10 起的新规）
 
 ::: warning ⚠️ 政策变化
 微信政策一直在变，现在不能直接获取用户信息了，必须用户主动操作！
@@ -299,54 +210,50 @@ code过期了怎么办？重新调用`wx.login()`获取新code。
 
 **👤 头像获取（新版）：**
 
-用户点击选择头像后，通过`bind:chooseavatar`事件获取头像临时路径。
+用户点击按钮选择头像后，通过 `bind:chooseavatar` 拿到**临时文件路径**。
 
 ```html
 <button open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-  <image src="{{avatarUrl}}"></image>
+  <image src="{{ avatarUrl }}" />
 </button>
+```
+
+```js
+onChooseAvatar(e) {
+  const { avatarUrl } = e.detail
+  // 注意：这是临时路径，必须上传到自己的服务器/OSS 再存永久 URL
+  this.setData({ avatarUrl })
+}
 ```
 
 **✍️ 昵称获取（新版）：**
 
-
-`input`设置type为`nickname`，用户输入时微信会提供昵称建议。
+`input` 设置 `type="nickname"`，用户输入时微信会给出昵称建议，内容仍由用户确认。
 
 ```html
-<input type="nickname" placeholder="请输入昵称" />
+<input type="nickname" placeholder="请输入昵称" bindblur="onNicknameBlur" />
 ```
 
+**📜 政策演变（一张表记住）：**
 
-**📜 政策演变历史：**
-
-```mermaid
-timeline
-    section 2019-2021
-        自动获取时代 : wx.getUserInfo
-        : 一键授权获取信息
-        : 无需用户主动选择
-    section 2021-2022
-        过渡时期 : getUserProfile
-        : 按钮触发获取
-        : 需用户主动点击
-    section 2022-至今
-        用户自主时代 : open-type="chooseAvatar"
-        : 头像用户主动选择
-        : 昵称用户自主输入
-```
+| 阶段 | 能力 | 结果 |
+|---|---|---|
+| 2018-2021 | `wx.getUserInfo` | 可一键授权拿到真实头像昵称 |
+| 2021-2022 | `wx.getUserProfile` | 仍需按钮触发，但可拿到信息 |
+| 2022-10 起 | `getUserProfile` 能力回收 | 返回**匿名数据**，头像昵称必须用户主动选择/输入 |
+| 现在 | `open-type="chooseAvatar"` + `type="nickname"` | 头像用户选、昵称用户填，最合规 |
 
 ::: danger 🔑 记住这个变化
-- ❌ 旧版：`wx.getUserInfo` → `getUserProfile` → 现在都不能用了
-- ✅ 新版：必须**用户主动操作**，不能再自动获取
-- 👤 头像要用户选择，昵称要用户输入
+- ❌ 别再写 `wx.getUserInfo` 拿真实头像昵称，现在拿不到
+- ✅ 头像用 `chooseAvatar`，昵称用 `type="nickname"`
+- ⚠️ 头像拿到的是临时路径，**必须上传后再保存**
 :::
 
 ::: tip 💬 面试加分项
 说清楚这个演变过程，体现你对技术发展的关注。
 :::
 
-
-### 9、怎么跳转到其他小程序？
+### 7、怎么跳转到其他小程序？
 
 ::: tip 🔗 跨小程序跳转
 小程序之间跳转用开放能力，实现生态联动！
@@ -373,20 +280,27 @@ wx.navigateToMiniProgram({
 - 🔧 **工具小程序跳转主应用**
 - 🌟 **多小程序生态联动**
 
+**🌐 外部跳转：URL Scheme 与 URL Link（别搞混）**
 
-**🌐 外部链接跳转：URL Scheme (/skiːm/)**
+两者的地址都是**后端调接口生成**的，不是自己拼：
 
-生成格式：`weixin://dl/business/?t=miniProgram&appId=xxx&path=xxx`
+| 类型 | 形态 | 特点 |
+|---|---|---|
+| **URL Scheme** | `weixin://dl/business/?t=<ticket>` | 只能在**微信外**（短信、邮件、H5）唤起小程序；`t` 是接口返回的一次性票据 |
+| **URL Link** | `https://wxaurl.cn/<短码>` | 普通 https 链接，**微信内、外都能打开**，更适合分享 |
+
+```js
+// 服务端调用（Node 示例），不是前端拼 URL
+// POST https://api.weixin.qq.com/wxa/generatescheme?access_token=xxx
+// body: { jump_wxa: { path: 'pages/index/index', query: 'id=1' } }
+```
 
 **📱 适用场景：**
-- 📧 **短信链接** - 最常用的场景
-- 💬 **微信聊天** - 直接点击跳转  
-- 🌐 **H5页面** - 从网页跳转小程序
-- 📧 **邮件营销** - 邮件中的跳转链接
-
+- 📧 **短信/邮件** → 用 URL Scheme
+- 💬 **微信聊天、公众号文章** → 用 URL Link
+- 🌐 **H5 页面** → 两者都可，优先 URL Link（体验更稳）
 
 **🔙 返回处理：**
-
 
 ```js
 // 目标小程序中处理返回
@@ -396,6 +310,142 @@ wx.navigateBackMiniProgram({
   }
 })
 ```
+
+### 8、小程序分包怎么用？
+
+::: tip 📦 分包加载
+分包就像把大房子分成几个小房间，按需进入，解决主包体积限制问题！
+:::
+
+**🤔 为什么要分包：**
+
+- ⚠️ **主包、单个分包都不能超过 2M**（单个分包上限）
+- 📦 **所有分包总大小有上限**（20M/30M 等口径会随官方政策调整，答题时说"总量有上限，以当前官方文档为准"最稳）
+- 🚀 **首屏只下载主包**，速度更快
+
+**⚙️ 怎么配置分包（`app.json` 是纯 JSON，不能写注释）：**
+
+```json
+{
+  "subPackages": [
+    {
+      "root": "packageA",
+      "pages": ["page1", "page2"],
+      "name": "pack1"
+    }
+  ]
+}
+```
+
+- `root`：分包根目录（分包页面路径必须在这个目录下）
+- `pages`：分包内页面，路径**相对 root**
+- `name`：分包别名，给 `preloadRule` / `loadSubPackage` 用
+- 注意：`tabBar` 页面、首页必须在**主包**里
+
+**📁 目录结构：**
+
+```
+├── app.js
+├── pages/           // 主包页面
+└── packageA/        // 分包目录（root）
+    ├── page1/
+    └── page2/
+```
+
+**🔄 动态加载分包：**
+
+<details>
+<summary>查看加载代码</summary>
+
+```js
+wx.loadSubPackage({
+  name: 'pack1',
+  success() {
+    // 分包加载成功
+  },
+  fail(err) {
+    // 加载失败，可提示重试
+  }
+})
+```
+
+</details>
+
+**⚡ 分包预加载：**
+
+<details>
+<summary>查看预加载配置</summary>
+
+```json
+{
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "wifi",
+      "packages": ["pack1"]
+    }
+  }
+}
+```
+
+</details>
+
+> 💡 **加分点：独立分包**。配置 `"independent": true` 后，该分包**不依赖主包**即可运行（适合活动页、广告落地页），代价是拿不到主包的 `app.js` 全局数据和公共组件，要单独引入。
+
+::: warning ❓ 面试常问
+- 分包和主包的区别？主包必须包含首页、tabBar页面
+- 分包什么时候加载？用户访问分包页面时加载
+- 如何优化分包体验？设置预加载规则
+:::
+
+### 🔥 9、小程序启动慢怎么优化？
+
+::: danger ⚡ 性能优化
+小程序启动速度直接影响用户体验，这是面试高频考点！
+:::
+
+**📦 包体积优化（立竿见影）：**
+
+- 🔄 **分包加载** <Badge type="tip" text="首选" /> - 主包只放核心页面，其他功能分包
+- 🖼️ **图片压缩** - 用tinypng压缩，支持webp就更好了
+- 📝 **代码复用** - 组件化开发，减少重复代码
+
+**🌐 请求优化（用户体验）：**
+
+- ⚡ **关键数据优先** - onLoad时先请求核心数据，次要数据后请求
+- 📦 **合并请求** - 一次请求多拿数据，减少请求次数
+- 💾 **缓存策略** - 不常变的数据用CDN缓存
+- 🚀 **预加载** - 提前加载可能用到的数据
+
+**🎨 渲染优化（性能提升）：**
+
+- 🖼️ **图片懒加载** - 滚动到可视区域再加载
+- ⚙️ **setData优化** - 见下方专讲，这是小程序性能第一考点
+- 🌳 **减少节点** - DOM层级不要太深
+
+::: tip 💡 记忆口诀
+> 分包减体积、缓存提速度、懒加载省流量、setData要克制。
+:::
+
+**🔥 单独考点：setData 为什么慢？怎么优化？**
+
+`setData` 不是普通赋值，它要做三件事：**把数据序列化 → 跨线程（逻辑层→视图层）传输 → 在视图层重新渲染**。所以数据越大、调用越频繁，卡顿越明显。
+
+| 错误做法 | 正确做法 |
+|---|---|
+| `setData(整个大对象)` | 只用**路径更新**：`this.setData({ 'list[3].name': 'x' })` |
+| 循环里频繁 `setData` | 合并成一次，或 `nextTick` 后批量提交 |
+| 把不参与渲染的数据也塞进 `data` | 只把**视图要用的**放 `data`，其余挂 `this` 上 |
+| 长列表一次全渲染 | 分页 + 虚拟列表 + 局部更新 |
+
+```js
+// 优化示例：只更新一行，而不是整个列表
+this.setData({
+  [`list[${index}].status`]: 'done'
+})
+```
+
+> 💡 面试一句话：**setData 是跨线程通信，不是赋值**；优化核心是"少传、少调、传增量"。
+
 ### 10、谈谈你对uni-app的理解？
 
 ::: tip 🚀 uni-app 简介
@@ -409,7 +459,7 @@ uni-app 是 DCloud 推出的**跨端开发框架**，用一套 Vue 代码可以�
 | 📝 **一套代码** | Vue 语法 + 条件编译 | 大幅降低开发成本 |
 | 📱 **多端覆盖** | 支持 10+ 平台 | 一套业务逻辑全端复用 |
 | 🧩 **丰富生态** | uni-ui 组件库 + 插件市场 | 开箱即用，开发效率高 |
-| ⚡ **性能优秀** | 原生渲染 + 优化编译 | 接近原生体验 |
+| ⚡ **性能可接受** | App 端默认 webview 渲染，nvue/uni-app x 才是原生渲染 | 常规业务够用，渲染密集场景要评估 |
 
 **🏗️ 技术架构：**
 
@@ -423,10 +473,9 @@ uni-app 是 DCloud 推出的**跨端开发框架**，用一套 Vue 代码可以�
 <template>
   <view class="container">
     <text>{{ title }}</text>
-    <!-- 条件编译：仅微信小程序显示 -->
-    #ifdef MP-WEIXIN
+    <!-- #ifdef MP-WEIXIN -->
     <button open-type="share">分享</button>
-    #endif
+    <!-- #endif -->
   </view>
 </template>
 
@@ -450,6 +499,8 @@ export default {
 </script>
 ```
 
+> ⚠️ 条件编译在**模板里必须写成注释** `<!-- #ifdef MP-WEIXIN -->`；只有 JS/CSS 里才用 `// #ifdef` 和 `/* #ifdef */`。裸写 `#ifdef` 不会被编译，而是直接当文本渲染出来。
+
 **🔥 适用场景：**
 
 | 场景 | 推荐理由 |
@@ -464,14 +515,14 @@ export default {
 - 🚫 **性能不如纯原生** - 超大型 App 建议原生或 Flutter
 - 🚫 **坑比较多** - 各平台兼容性需要测试覆盖
 
-> 💡 **面试加分项**：可以提到 uni-app 3.x 版本使用了 Vue3 + Vite，支持 Composition API，性能和开发体验都有大幅提升。
+> 💡 **面试加分项**：可以提到 uni-app 的 Vue3 版本基于 **Vue3 + Vite**，支持 Composition API；对性能要求极高的场景可以看 **uni-app x**（编译到原生，不再依赖 webview）。
 
 ## 📊 二、可视化大屏
 
 ### 1、ECharts是什么？常用图表有哪些？
 
 ::: tip 📈 ECharts简介
-ECharts是百度开源的JavaScript图表库，它能在网页上画各种漂亮的图表，而且功能很强大，配置也很灵活。
+ECharts 是一个开源的 JavaScript 图表库，**源自百度，2018 年捐赠给 Apache 基金会，现在是 Apache 顶级项目（Apache ECharts）**，功能强大、配置灵活。
 :::
 
 **🎨 面试常问的图表类型：**
@@ -494,15 +545,13 @@ ECharts是百度开源的JavaScript图表库，它能在网页上画各种漂亮
 | 🌊 **桑基图** | 数据流向关系 | 资金流向、用户路径 |
 | 📉 **漏斗图** | 转化率分析 | 用户转化流程 |
 
-**🌟 3D图表类：**
-
-- 🏗️ **3D柱状图** - 立体数据展示
-- 🌍 **3D地球** - 地理数据可视化
-- ⭐ **3D散点图** - 多维数据展示
+> 💡 追问 3D/地球：ECharts 基础包不含 3D，需要额外引入 `echarts-gl`；普通项目不建议上 3D，性能开销大、可读性反而差。
 
 ::: tip 💬 面试技巧
 背住这几类图表的应用场景，面试时能说清楚什么数据用什么图表展示，就很有竞争力了。
 :::
+
+---
 
 ### 🔥 2、大屏怎么适配不同屏幕？（面试高频题）
 
@@ -530,27 +579,43 @@ html, body {
 #screen {
     width: 1920px;  /* 设计稿宽度 */
     height: 1080px; /* 设计稿高度 */
-    transform-origin: left top; /* 从左上角缩放 */
+    transform-origin: left top;
 }
+```
 
-/* JavaScript动态缩放 */
+```javascript
 function setScale() {
     const scale = Math.min(
         window.innerWidth / 1920,
         window.innerHeight / 1080
     );
-    document.getElementById('screen').style.transform = `scale(${scale})`;
+    const screen = document.getElementById('screen')
+    screen.style.transform = `scale(${scale})`
+    // 缩放后元素仍在左上角，补一个平移让它居中（黑边对称）
+    screen.style.transformOrigin = 'left top'
+    screen.style.left = `${(window.innerWidth - 1920 * scale) / 2}px`
+    screen.style.top = `${(window.innerHeight - 1080 * scale) / 2}px`
+    screen.style.position = 'absolute'
+    // 关键：图表容器尺寸变了，必须让 ECharts 重新计算
+    window.dispatchEvent(new Event('resize'))
 }
 
-window.addEventListener('resize', setScale);
-setScale();
+// resize 高频触发，必须节流
+let timer
+window.addEventListener('resize', () => {
+    clearTimeout(timer)
+    timer = setTimeout(setScale, 100)
+})
+setScale()
 ```
 
 </details>
 
-**✅ 优点：** 实现简单，效果好，不会出现布局错乱
+**✅ 优点：** 实现简单，比例绝不错乱，一套设计稿通吃
 
-**❌ 缺点：** 可能会有黑边，分辨率不够时会模糊
+**❌ 缺点：** 放大时可能变模糊（`scale` 是位图拉伸）；宽高比不同会留黑边；**内部文字/字号也会被一起缩放**，需要单独评估可读性
+
+> 💡 加分点：用 `transform: scale` 会把整个页面变成合成层，`position: fixed` 会失效；图表要监听 `resize` 重绘，否则会糊或错位。
 
 ---
 
@@ -661,3 +726,37 @@ setRem();
 > ```html
 > <meta name="viewport" content="width=device-width, initial-scale=1.0">
 > ```
+
+---
+
+### 3、大屏数据多、图表乱怎么办？（ECharts 实战必备）
+
+**大屏三个固定动作：初始化、自适应、销毁。**
+
+```javascript
+import * as echarts from 'echarts'
+
+const dom = document.getElementById('chart')
+const chart = echarts.init(dom)
+
+// 1) 只更新数据，别重复 init（重复 init 会叠多个实例，越用越卡）
+chart.setOption({ series: [{ data: newData }] })
+
+// 2) 容器尺寸变化必须 resize，否则图表糊/错位
+const ro = new ResizeObserver(() => chart.resize())
+ro.observe(dom)
+
+// 3) 页面销毁时释放，避免内存泄漏
+// ro.disconnect(); chart.dispose()
+```
+
+**数据量大时的四个手段**：
+
+| 问题 | 手段 |
+|---|---|
+| 一次渲染上万点 | `dataZoom` 分段 + `sampling: 'lttb'` 降采样 |
+| 首次渲染卡顿 | `progressive` 渐进渲染、`large: true` 大数据模式 |
+| 实时刷新太频繁 | 定时器合并（1~2s 一次），只 `setOption` 变化项 |
+| 首屏包太大 | 按需引入：`echarts/core` + 只引所需 chart/component |
+
+**记住三句话**：**别重复 init、记得 resize、卸载要 dispose**。这三条能解决 80% 的大屏"越跑越卡"。

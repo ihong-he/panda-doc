@@ -4,12 +4,23 @@ outline: [1,3]
 
 # 🚀 Vue.js核心指南
 
-::: tip 📚 面试小贴士
-本文档专为准备Vue.js面试的同学打造，覆盖Vue2/Vue3最核心的知识点，帮你快速掌握企业面试重点！
+## 📖 本篇导读
+
+::: tip 一句话定位
+Vue2/Vue3 一条主线：先会写，再能说清"为什么这么写"；面试的差距主要在响应式和组件机制。
 :::
 
-## 📑 目录表
-[[toc]]
+| 板块 | 题量 | 核心内容 |
+|------|------|----------|
+| Vue 基础 | 14 | 指令、生命周期、响应式、组件通信、computed/watch、缓存 |
+| Vue 生态 | 5 | 路由模式/传参/守卫、Vuex/Pinia、Webpack/Vite |
+
+**怎么用这篇笔记**
+
+- **1~5 题**打底，确保日常写法不出错；
+- **6~8 题**是原理区（双向绑定、Vue3 差异、ref/reactive），必须能展开；
+- **9~13 题**是项目里天天用的，回答时带自己的例子；
+- **14 题**留到被问"怎么优化"时再用。
 
 ## 🏗️ 一、Vue基础
 
@@ -27,60 +38,7 @@ outline: [1,3]
 
 ---
 
-### 🔥 2、Vue3和Vue2核心区别
-
-::: danger 📚 必背知识点
-这部分是面试高频考点，必须熟练掌握！
-:::
-
-#### 1）响应式原理（必考点）
-
-- **Vue2**：基于 `Object.defineProperty` 劫持对象属性，且无法检测对象新增属性、数组索引变化
-- **Vue3**：基于 `Proxy` 代理整个对象，支持数组索引、新增属性等
-
-#### 2）架构与写法变化
-
-- **Vue2**：采用 Options API，data、methods、computed 分开写
-- **Vue3**：推荐使用组合式 API，相同逻辑代码聚合一起，**逻辑复用能力更强**（自定义 Hooks）
-
-#### 3）性能提升
-
-- **编译优化**：Vue3 静态节点不参与 diff，打破层级的限制
-- **Diff 算法**：引入 **最长递增子序列** 算法，最少移动 DOM 节点
-- **Tree-shaking**：按需引入，打包体积减小约 **30%**
-- **首屏渲染**：Composition API 无额外代理开销，初始化更快
-
-#### 4）Vue3 新特性
-
-| 特性 | 说明 |
-|------|------|
-| **多根节点** | Fragment 支持，无需包裹 `<div>` |
-| **Teleport** | 将组件渲染到指定 DOM 位置（如弹窗穿透） |
-| **响应式 API** | `reactive`、`ref`、`computed` 等 |
-
----
-
-### 🔥 3、Vue双向绑定底层原理
-
-::: danger ⚠️ 核心考点
-这是Vue面试必考题，必须能说清楚两个版本的实现差异！
-:::
-
-**📱 Vue2（Object.defineProperty）**：
-- 使用 `Object.defineProperty` 将对象属性转换为 `getter/setter`
-- 读取数据时收集依赖（追踪哪些组件使用了该数据）
-- 数据更新时通知依赖的组件重新渲染
-
-**🚀 Vue3（Proxy）**：
-- 使用 `Proxy` 代理整个对象
-- 读取数据时通过 `get` 拦截器收集依赖
-- 数据修改时通过 `set` 拦截器触发更新
-- 相比 Vue2 更加完善，支持监听数组变化和新增属性
-
-
----
-
-### 4、Vue常用指令（🎯 记住这几个就够了）
+### 2、Vue常用指令（🎯 记住这几个就够了）
 
 ::: tip 📚 指令记忆法
 Vue指令就是以`v-`开头的特殊属性，缩写让代码更简洁！
@@ -107,7 +65,7 @@ Vue指令就是以`v-`开头的特殊属性，缩写让代码更简洁！
 
 ---
 
-### 5、v-if和v-show的区别（🔥 经典面试题）
+### 3、v-if和v-show的区别（🔥 经典面试题）
 
 ::: danger ⚠️ 必考区别
 这是Vue经典面试题，必须能说清楚性能差异和使用场景！
@@ -127,7 +85,7 @@ Vue指令就是以`v-`开头的特殊属性，缩写让代码更简洁！
 
 ---
 
-### 6、data为什么必须是函数（🤔 思考题）
+### 4、data为什么必须是函数（🤔 思考题）
 
 ::: warning 📚 核心原理
 这道题考察对Vue2组件实例化机制的理解！
@@ -139,9 +97,11 @@ Vue指令就是以`v-`开头的特殊属性，缩写让代码更简洁！
 - 如果data是对象，所有组件实例**共享同一个对象**，一个改了都受影响
 - 如果data是函数，每次都**执行函数返回新对象**，保持数据独立
 
+> ⚠️ 准确说：**根实例**的 data 可以直接写对象（只创建一次，不存在共享问题），**组件**的 data 才必须是函数。面试时说清这个边界比背结论更加分。
+
 **🚀 Vue3中的变化**：
 - 不用写data函数了，直接写`const count = ref(0)`
-- 但原理一样，**每个组件实例都有自己的响应式数据**
+- 原理相同：`setup` 每个实例执行一次，`ref` 每次创建的都是新对象
 
 ::: tip 💬 面试回答要点
 1. 保证数据独立性
@@ -152,59 +112,154 @@ Vue指令就是以`v-`开头的特殊属性，缩写让代码更简洁！
 
 ---
 
-### 🔥 7、Vue生命周期（📅 必背时间线）
+### 🔥 5、Vue生命周期（📅 必背时间线）
 
 ::: tip ⏰ 生命周期理解
 生命周期就像组件从"出生"到"死亡"的全过程，每个阶段都有对应的钩子函数！
 :::
 
-**🟢 Vue2时期**（了解即可）：
-- `created`：创建阶段，数据有了，DOM还没挂载
-- `mounted`：挂载阶段，DOM挂载完了
-- `updated`：更新阶段，数据更新了，DOM也更新了
-- `destroyed`：销毁阶段，组件销毁了
+**🟢 Vue2时期（按执行顺序记，别只记 4 个）**：
 
-**🔵 Vue3重点**（setup语法糖写法）：
-```javascript
-import { onMounted, onUpdated, onUnmounted } from 'vue'
+`beforeCreate` → `created` → `beforeMount` → `mounted` → `beforeUpdate` → `updated`（可多次）→ `beforeDestroy` → `destroyed`
 
-// 🎯 创建完：数据已经创建好，DOM还没挂载 
-// setup 替代 beforeCreate/created
-setup() { }
+配合 keep-alive 时还会多两个：`activated`（被激活）、`deactivated`（被移出）。
 
-// 🎯 挂载完：DOM已经渲染好了
+**🔵 Vue2 → Vue3 钩子对照表（面试直接背这张）**：
+
+| Vue2 | Vue3 组合式 API | 说明 |
+|---|---|---|
+| `beforeCreate` / `created` | 无（直接写在 `setup` 里） | setup 执行时组件还没挂载 |
+| `beforeMount` | `onBeforeMount` | 挂载前 |
+| `mounted` | `onMounted` | DOM 已就绪，可获取 DOM、发请求 |
+| `beforeUpdate` | `onBeforeUpdate` | 数据变了、DOM 还没更新 |
+| `updated` | `onUpdated` | DOM 已更新（别在这里改数据，会死循环） |
+| `beforeDestroy` | `onBeforeUnmount` | 清理定时器、解绑事件 |
+| `destroyed` | `onUnmounted` | DOM 已移除 |
+| `activated` / `deactivated` | `onActivated` / `onDeactivated` | 配合 `<keep-alive>` |
+| `errorCaptured` | `onErrorCaptured` | 捕获子孙组件错误 |
+
+**🔵 Vue3 代码（`<script setup>` 写法，可直接运行）**：
+```vue
+<script setup>
+import { onMounted, onUpdated, onBeforeUnmount, onUnmounted } from 'vue'
+
+// setup 本身替代 beforeCreate / created
 onMounted(() => {
-  // 获取DOM、发请求
-  console.log('DOM挂载完成')
+  console.log('DOM 挂载完成，可以获取 DOM、发请求')
 })
 
-// 🔄 更新完：DOM重新渲染后
 onUpdated(() => {
-  // DOM更新后的操作
-  console.log('DOM更新完成')
+  console.log('DOM 更新完成')
 })
 
-// 🧹 销毁前：组件即将销毁
 onBeforeUnmount(() => {
-  // 清理定时器、解绑事件
-  console.log('组件即将销毁')
+  console.log('即将卸载，清理定时器、解绑事件')
 })
 
-// 🧹 已销毁：组件已完全销毁
 onUnmounted(() => {
-  // 此时DOM已被移除
-  console.log('组件已销毁')
+  console.log('已卸载，DOM 已移除')
 })
+</script>
 ```
+
+> ⚠️ 常见错误：示例里用了 `onBeforeUnmount` 却没 import；或者在 `<script setup>` 里又写 `setup() {}`。两者不能混用。
 
 **⚡ 使用场景**：
 - `onMounted`：获取DOM元素、发ajax请求
 - `onBeforeUnmount`：清理定时器、取消事件监听（在DOM移除前执行）
 - `onUnmounted`：最后清理工作（此时DOM已移除）
 
+---
 
+### 🔥 6、Vue双向绑定底层原理
 
-### 🔥 8、组件通信方式（🔗 Vue重点）
+::: danger ⚠️ 核心考点
+这是Vue面试必考题，必须能说清楚两个版本的实现差异！
+:::
+
+**📱 Vue2（Object.defineProperty）**：
+- 使用 `Object.defineProperty` 将对象属性转换为 `getter/setter`
+- 读取数据时收集依赖（追踪哪些组件使用了该数据）
+- 数据更新时通知依赖的组件重新渲染
+
+**🚀 Vue3（Proxy）**：
+- 使用 `Proxy` 代理整个对象
+- 读取数据时通过 `get` 拦截器收集依赖
+- 数据修改时通过 `set` 拦截器触发更新
+- 相比 Vue2 更加完善，支持监听数组变化和新增属性
+
+---
+
+### 🔥 7、Vue3和Vue2核心区别
+
+::: danger 📚 必背知识点
+这部分是面试高频考点，必须熟练掌握！
+:::
+
+#### 1）响应式原理（必考点）
+
+- **Vue2**：基于 `Object.defineProperty` 劫持对象属性，且无法检测对象新增属性、数组索引变化
+- **Vue3**：基于 `Proxy` 代理整个对象，支持数组索引、新增属性等
+
+#### 2）架构与写法变化
+
+- **Vue2**：采用 Options API，data、methods、computed 分开写
+- **Vue3**：推荐使用组合式 API，相同逻辑代码聚合一起，**逻辑复用能力更强**（自定义 Hooks）
+
+#### 3）性能提升
+
+- **编译优化**：静态节点被"静态提升"到 render 函数外；再用 Block Tree + `patchFlag` 标记动态节点，diff 时**只遍历动态子节点**，不再逐层全量比较
+- **Diff 算法**：列表 diff 引入 **最长递增子序列（LIS）**，算出"哪些节点不用动"，只移动最少的 DOM
+- **Tree-shaking**：按需引入，未用到的 API 不打包；相比 Vue2 全量 runtime，体积显著减小（官方口径约 30%~40%，具体看用到的功能）
+- **初始化**：响应式从"递归遍历所有属性"改为"访问时才收集依赖"（惰性代理），大对象初始化更轻
+
+#### 4）Vue3 新特性
+
+| 特性 | 说明 |
+|------|------|
+| **多根节点** | Fragment 支持，无需包裹 `<div>` |
+| **Teleport** | 将组件渲染到指定 DOM 位置（如弹窗穿透） |
+| **响应式 API** | `reactive`、`ref`、`computed` 等 |
+
+---
+
+### 8、ref 和 reactive 怎么选（高频补充）
+
+::: warning 🎯 几乎必问
+Vue3 写业务天天用，但"为什么解构后不更新"是最高频的追问。
+:::
+
+| 对比 | `ref` | `reactive` |
+|---|---|---|
+| 能装什么 | **任意类型**（数字、字符串、对象、数组） | 只能装**对象/数组/Map/Set** |
+| 怎么取值 | 脚本里要 `.value`，**模板里自动解包** | 直接 `.xxx` |
+| 整体替换 | 可以（`count.value = 1`） | **不行**，替换整个对象会丢响应式 |
+| 解构 | 单个 ref 解构没问题 | **解构会丢响应式** |
+
+**核心结论**：不确定就用 `ref`，它是"万能容器"，也是官方推荐的默认选择。
+
+**两个经典坑**：
+
+```javascript
+// 坑1：reactive 解构后，count 变成普通数字，视图不再更新
+const state = reactive({ count: 0 })
+let { count } = state          // ❌ 失去响应式
+
+// 正确：toRefs 把每个属性转成 ref
+const { count } = toRefs(state) // ✅ 模板里直接用 count
+
+// 坑2：数组/Map 里的 ref 不会自动解包
+const list = reactive([ref(1)])
+console.log(list[0])            // 仍是 ref 对象，要 list[0].value
+```
+
+**为什么 `ref` 能追踪基本类型**：它内部包了一层 `reactive({ value: x })`，通过 `value` 的 getter/setter 收集依赖，所以必须 `.value`。
+
+> 💡 加分回答：只读大数据用 `shallowRef`，不想被代理的用 `markRaw`，能显著减少响应式开销。
+
+---
+
+### 🔥 9、组件通信方式（🔗 Vue重点）
 
 **1. 父传子 - props**
 - 父组件通过 `props` 绑定属性传值，子组件用 `defineProps` 接收
@@ -226,7 +281,7 @@ onUnmounted(() => {
 
 ---
 
-### 9、v-for中的key为什么重要（🔑 必懂原理）
+### 10、v-for中的key为什么重要（🔑 必懂原理）
 
 ::: warning ⚠️ 性能关键
 key的作用直接影响Vue的diff算法性能，必须理解！
@@ -234,20 +289,31 @@ key的作用直接影响Vue的diff算法性能，必须理解！
 
 💬 **一句话总结**：
 
-**key的主要作用是帮助Vue（在虚拟DOM diff时）准确识别元素，提高渲染性能。**
+**key 的主要作用是帮助 Vue 在虚拟 DOM diff 时准确识别元素身份，提高渲染性能。**
 
-如果不加key，Vue默认用数组下标作为标识，当数组元素位置变化时，可能会复用错误的DOM元素，导致状态错乱。
+不加 `key`（或直接用 `index`）时，Vue 默认"按位置复用"：数组元素顺序一变，DOM 被原地复用但绑定的数据换了，就会出现**状态错乱**（最典型的是输入框内容跑到别的行、勾选框跟着错位）。
 
-使用key时，建议用数据的唯一标识符（如id），不要用下标或随机数。这样Vue就能准确找到对应的元素进行更新或移动，避免不必要的DOM创建和销毁。"
+推荐用数据的唯一标识（如 `id`），不要用下标或随机数：
+
+```vue
+<!-- 错误：用 index 当 key，删除中间项必翻车 -->
+<li v-for="(item, index) in list" :key="index">{{ item.name }}</li>
+
+<!-- 正确：稳定唯一 -->
+<li v-for="item in list" :key="item.id">{{ item.name }}</li>
+```
+
+> 💡 补充：`key` 只在**同一层级**内比较，不要指望它跨层级复用；`<template v-for>` 上要写在 `<template>` 上，不要写到子元素上。
 
 ::: tip 💬 面试回答技巧
 1. key帮助Vue识别元素身份
 2. 避免不必要的DOM创建和销毁
 3. 提高diff算法性能
 :::
+
 ---
 
-### 10、computed和watch的区别（🔥 必考对比）
+### 11、computed和watch的区别（🔥 必考对比）
 
 ::: danger 📚 高频考点
 computed和watch的区别是Vue面试必考题，必须能说清楚使用场景！
@@ -277,7 +343,7 @@ computed和watch的区别是Vue面试必考题，必须能说清楚使用场景�
 
 ---
 
-### 11、keep-alive是什么，怎么用（📦 组件缓存神器）
+### 12、keep-alive是什么，怎么用（📦 组件缓存神器）
 
 ::: tip 🚀 性能优化
 keep-alive是Vue内置的性能优化组件，面试必考！
@@ -298,19 +364,22 @@ keep-alive是Vue内置的性能优化组件，面试必考！
 - `max`：最多缓存多少个组件实例
 
 **🔄 生命周期钩子**：
-- `activated`：组件被激活时
-- `deactivated`：组件被缓存时
+- `activated`：组件被**插入/重新激活**时（首次进入也会触发）
+- `deactivated`：组件被**移出缓存容器（停用）**时，不是"被缓存时"
 
 **🌟 主要使用场景**：
 - **tab切换页面**
-- **列表进入详情再返回**
+- **列表进入详情再返回**（保留滚动位置、筛选条件）
 - **任何需要保持状态的页面切换**
 
-**⚠️ 面试重点**：缓存后的组件不会触发`mounted`，而是触发`activated`！
+**⚠️ 面试重点（最容易说错的一句）**：
+- **第一次**进入：先 `mounted`，再 `activated`
+- **第二次及以后**进入：只触发 `activated`，不会再 `mounted`
+- 所以"清理/初始化只做一次"的逻辑放 `mounted`，"每次进入都要刷新"的逻辑放 `activated`
 
 ---
 
-### 12、nextTick的作用和使用（⏰ 异步更新利器）
+### 13、nextTick的作用和使用（⏰ 异步更新利器）
 
 ::: warning ⏰ 异步机制
 nextTick考察对Vue异步更新机制的理解，必考！
@@ -340,10 +409,66 @@ const updateData = async () => {
 
 > 💡 **一句话总结**：nextTick让你在DOM真正更新后再执行代码，避免拿到过期的DOM信息！
 
+---
+
+### 14、Vue 项目性能优化清单
+
+**渲染层（最常见）**：
+- 路由懒加载：`component: () => import('./Detail.vue')`
+- 大组件异步加载：`defineAsyncComponent(() => import('./Heavy.vue'))`
+- 大列表用虚拟滚动（`vue-virtual-scroller`），别一次渲染几千行
+- 频繁切换用 `v-show`，条件稳定用 `v-if`；`v-for` 必须有稳定 `key`
+- 模板里别写复杂表达式/方法调用，抽成 `computed`（有缓存）
+- 纯静态大段内容加 `v-once`，列表项可用 `v-memo="[item.id]"`
+
+**数据层**：
+- 巨型只读数据用 `shallowRef` / `markRaw`，避免深度代理
+- `watch` 加 `deep: false`，能用具体字段就别深度监听
+- 组件卸载时清理定时器、事件监听、WebSocket
+
+**构建层**：
+- 按需引入组件库（`unplugin-vue-components`）、分包、图片压缩
+- 开启 gzip/brotli，静态资源长缓存 + 文件名 hash
+
+> 💡 面试时挑 3 条结合项目说，比背 10 条更有说服力。
 
 ## 🌐 二、Vue生态
 
-### 1、Vue Router传参数方式（🔗 路由传参大全）
+### 1、hash模式和history模式选择（🛤️ 路由模式）
+
+::: tip 🌐 路由选择
+路由模式选择影响用户体验和SEO部署，必须掌握！
+:::
+
+**📱 hash模式**（`#/home`）：
+- **兼容性好**，不用服务器配置
+- URL**丑**，有#号
+- 内容在 `#` 后面，搜索引擎抓不到这部分路由
+
+**🌟 history模式**（`/home`）：
+- URL**美观**，符合常规认知
+- **需要服务器配置**（刷新404问题：所有路径都回退到 index.html）
+- 更利于 SEO——但**纯 SPA 仍然要靠 SSR/预渲染**，history 只是"不添乱"，不是"自动 SEO"
+
+**🎯 怎么选**：
+- **简单项目、演示用hash**
+- **正式项目、要求SEO用history**
+- 配合nginx等服务器解决刷新问题
+
+**⚙️ Vue3中配置**：`createWebHashHistory()`或`createWebHistory()`
+
+> 💡 **选择建议**：
+> - **开发测试**：hash模式（无需配置）
+> - **生产环境**：history模式（需要后端支持）
+> - **移动端H5**：看需求，两者皆可
+
+::: warning ⚠️ 重要提醒
+history模式需要服务器配置，否则刷新页面会出现404！常见配置在nginx、Apache等web服务器中。
+:::
+
+---
+
+### 2、Vue Router传参数方式（🔗 路由传参大全）
 
 ::: tip 📚 路由核心
 Vue Router是Vue的官方路由管理器，传参方式是高频考点！
@@ -394,7 +519,7 @@ const router = useRouter() // 跳转路由
 
 ---
 
-### 2、路由守卫（🛡️ 权限控制核心）
+### 3、路由守卫（🛡️ 权限控制核心）
 
 ::: danger ⚠️ 权限控制
 路由守卫是Vue Router的核心功能，面试必考权限控制实现！
@@ -426,16 +551,26 @@ router.beforeEach((to, from, next) => {
 }
 ```
 
-
 **🧩 组件内守卫**：
 > 💬 **说明**：在组件内部定义，用于控制该组件的进入、更新和离开行为。
-```javascript
-// setup语法糖中用不了，了解即可
-beforeRouteEnter // 进入前
-beforeRouteUpdate // 参数更新时
-beforeRouteLeave // 离开前
+
+| 选项式 API（Vue2 / Vue3 Options） | `<script setup>` 中怎么写 |
+|---|---|
+| `beforeRouteEnter` | **没有替代**，只能在选项式里用（因为要拿不到 `this`） |
+| `beforeRouteUpdate` | `onBeforeRouteUpdate` |
+| `beforeRouteLeave` | `onBeforeRouteLeave` |
+
+```vue
+<script setup>
+import { onBeforeRouteLeave } from 'vue-router'
+
+onBeforeRouteLeave((to, from) => {
+  if (hasUnsaved) return window.confirm('内容未保存，确定离开？')
+})
+</script>
 ```
 
+> ⚠️ 别再说"setup 里用不了组件内守卫"：离开/更新守卫都有组合式版本，只有 `beforeRouteEnter` 不支持。
 
 **🚀 实际应用**：登录验证、权限控制、页面离开提醒。
 
@@ -446,40 +581,6 @@ beforeRouteLeave // 离开前
 
 ::: tip 💬 面试重点
 重点掌握全局前置守卫`beforeEach`的使用，以及如何实现登录验证和权限控制！
-:::
-
----
-
-### 3、hash模式和history模式选择（🛤️ 路由模式）
-
-::: tip 🌐 路由选择
-路由模式选择影响用户体验和SEO部署，必须掌握！
-:::
-
-**📱 hash模式**（`#/home`）：
-- **兼容性好**，不用服务器配置
-- URL**丑**，有#号
-- **SEO不友好**
-
-**🌟 history模式**（`/home`）：
-- URL**美观**，符合常规认知
-- **需要服务器配置**（刷新404问题）
-- **SEO友好**
-
-**🎯 怎么选**：
-- **简单项目、演示用hash**
-- **正式项目、要求SEO用history**
-- 配合nginx等服务器解决刷新问题
-
-**⚙️ Vue3中配置**：`createWebHashHistory()`或`createWebHistory()`
-
-> 💡 **选择建议**：
-> - **开发测试**：hash模式（无需配置）
-> - **生产环境**：history模式（需要后端支持）
-> - **移动端H5**：看需求，两者皆可
-
-::: warning ⚠️ 重要提醒
-history模式需要服务器配置，否则刷新页面会出现404！常见配置在nginx、Apache等web服务器中。
 :::
 
 ---
@@ -501,7 +602,7 @@ history模式需要服务器配置，否则刷新页面会出现404！常见配�
 ::: code-group
 ```js [store 定义]
 // store/index.js
-import { createStore } from 'vuex '
+import { createStore } from 'vuex'
 
 export default createStore({
   state: {
@@ -523,6 +624,8 @@ export default createStore({
     }
   }
 })
+// main.js 里注册
+// app.use(store)
 ```
 
 ```js [组件中使用]
@@ -545,30 +648,38 @@ store.dispatch('incrementAsync')
 ```
 :::
 
-
 **🚀 Pinia**（Vue3推荐）：
-- **更简洁**，没有Mutation
-- **完美支持TypeScript**
-- **支持DevTools**
-- 模块化更自然
+- **更简洁**，没有 Mutation：直接改 `state`，`actions` 同步异步都能写
+- **对 TypeScript 支持更好**（类型推导开箱即用，Vuex 需要额外包装）
+- 支持 DevTools、模块化更自然（一个文件一个 store）
 
-**💻 Pinia基本用法**：
+**💻 Pinia基本用法（可直接运行）**：
 ```javascript
+// main.js —— 必须先装 Pinia，否则所有 store 都用不了
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+createApp(App).use(createPinia()).mount('#app')
+
 // store/user.js
+import { defineStore } from 'pinia'
+
 export const useUserStore = defineStore('user', {
-  state: () => ({ name: '张三' }),
+  state: () => ({ name: '张三' }),      // 必须是函数，保证每个实例独立
   getters: {
     fullName: (state) => state.name + '先生'
   },
   actions: {
     async login() {
-      // 可以写异步
+      // actions 里可以直接写异步
+      this.name = await fetchName()
     }
   }
 })
 
 // 组件中使用
 const userStore = useUserStore()
+console.log(userStore.fullName)
+userStore.login()
 ```
 
 **🎯 选择建议**：
@@ -594,7 +705,7 @@ const userStore = useUserStore()
 **特点**：
 - **功能强大**，生态丰富，`loader/plugin`齐全
 - **配置复杂**，学习曲线陡峭
-- **打包慢**，项目大时热更新时间长
+- **冷启动慢**：开发时也要先把整个依赖图打成 bundle（Webpack 5 有持久化缓存，二次启动会快很多）
 - **兼容性好**，支持各种老项目
 
 **工作流程**：
@@ -608,14 +719,15 @@ const userStore = useUserStore()
 
 **核心原理**：
 - **基于ESM（ES Modules）**，浏览器原生支持模块化
-- **开发时按需编译**，不需要打包整个项目
+- **开发时按需编译**：浏览器请求哪个模块就编译哪个，不打包整个项目
+- **依赖预构建**：用 esbuild 把 `node_modules` 里的 CommonJS 依赖提前转成 ESM，顺便减少请求数
 - **生产环境用Rollup打包**，Tree-shaking效果更好
 
 **特点**：
-- **启动快**，不用等整个项目打包
-- **热更新快**，只更新改动的模块
+- **启动快**，不用等整个项目打包（冷启动通常 1 秒内）
+- **热更新快**，只让改动的模块失效，不重打包整包
 - **配置简单**，开箱即用
-- **原生支持TypeScript、JSX、CSS预处理器**
+- **内置 TypeScript / JSX / CSS 预处理器支持**——注意：**只做转译，不做类型检查**，类型错误要靠 `vue-tsc` / `tsc --noEmit` 单独跑
 
 **工作流程**：
 ```
@@ -629,11 +741,11 @@ const userStore = useUserStore()
 
 | 特性 | Webpack | Vite |
 |------|---------|------|
-| **开发速度** | 慢（需打包） | 快（按需编译） |
-| **热更新** | 慢（重打包） | 毫秒级（只更新变动） |
-| **配置复杂度** | 复杂 | 简单 |
-| **生态** | 成熟完善 | 快速成长 |
-| **适用场景** | 大型项目、复杂需求 | 现代项目、追求速度 |
+| **开发启动** | 慢（需先构建 bundle） | 快（按需编译 + 依赖预构建） |
+| **热更新** | 增量 HMR，但链路长、项目大时变慢 | 毫秒级（只让单个模块失效） |
+| **配置复杂度** | 复杂（loader/plugin 生态换来的） | 简单（约定优于配置） |
+| **生态** | 成熟完善，老方案都能找到 | 快速成长，部分老 loader 需插件适配 |
+| **适用场景** | 大型老项目、复杂定制 | 新项目、现代框架、追求开发体验 |
 
 ---
 
