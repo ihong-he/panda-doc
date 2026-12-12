@@ -364,30 +364,6 @@ function debounce(func, delay) {
 - 最终都会找到Object.prototype
 :::
 
-**🔗 延伸：class / extends 到底做了什么？**
-
-`class` 只是原型继承的**语法糖**，本质没变，但有三点必须知道：
-
-1. `class` 内部的方法是不可枚举的（挂在 `prototype` 上，但 `enumerable: false`），用 `for...in` 遍历不到。
-2. `class` 必须用 `new` 调用，直接调用会报错；而普通构造函数不会。
-3. `extends` 会把子类的 `__proto__` 指向父类（静态属性也继承），并自动建立 `constructor` 关系。
-
-```javascript
-class Animal { speak() { return 'animal' } }
-class Dog extends Animal {
-  constructor(name) {
-    super()          // 必须先调用 super()，否则 this 不可用
-    this.name = name
-  }
-  speak() { return 'dog: ' + super.speak() }
-}
-const d = new Dog('wang')
-d.speak()                    // 'dog: animal'
-Object.getPrototypeOf(Dog) === Animal  // true（静态继承）
-```
-
-> 💡 面试回答：`class` 解决了"手写原型继承容易断 constructor、静态方法不继承"的问题，但底层依然是原型链，`instanceof`、`Object.getPrototypeOf` 的行为完全一致。
-
 ### 10、new 操作符
 
 ::: danger 🎯 高频考点
@@ -497,7 +473,7 @@ this是JS中最容易混淆的概念，但掌握了规则就很简单：
 **记忆口诀：**
 普通调用看全局，对象调用看左边，new调用是新对象，箭头函数看外层，call/bind说了算！
 
-### 🔥 12、事件循环 Event Loop
+### 12、事件循环 Event Loop
 
 ::: danger 🔥 核心机制必考
 事件循环是JS的核心机制，面试必问，一定要搞懂：
@@ -622,7 +598,7 @@ function throttle(func, delay) {
 
 ### 15、内存泄漏与垃圾回收
 
-**垃圾回收**：V8 用"标记清除"——从根（window、当前调用栈）出发，能访问到的对象标记为存活，访问不到的回收。所以**只要还有引用，就回收不了**。
+**垃圾回收**： Chrome V8引擎 用"标记清除"——从根（window、当前调用栈）出发，能访问到的对象标记为存活，访问不到的回收。所以**只要还有引用，就回收不了**。
 
 **四种最常见的内存泄漏**（面试就答这四类）：
 
@@ -643,7 +619,7 @@ onUnmounted(() => {
 
 **排查手段**：Chrome DevTools 的 Memory 面板拍快照，对比两次快照的 "Detached DOM" 和持续增长的对象；Performance 面板看内存曲线是否只涨不降。
 
-### 🔥 16、TypeScript 和 Javascript 的区别？
+### 16、TypeScript 和 Javascript 的区别？
 
 **核心区别：**
 

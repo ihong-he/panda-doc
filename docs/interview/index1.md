@@ -17,7 +17,7 @@ HTML 打底、CSS 定胜负：覆盖语义化、布局与渲染原理，适合�
 
 **怎么用这篇笔记**
 
-- **赶时间**：只看标 🔥 的题，每题先读开头那句"一句话"。
+- **赶时间**：先看"渲染流程、定位与层叠、Flex/Grid、BFC"这几题，每题读开头那句"一句话"。
 - **系统复习**：按编号顺序读，CSS 的重心在"定位 → 层叠 → Flex → Grid"这一串。
 - **面试前**：翻各节的"陷阱/口诀"，比重背属性更有效。
 
@@ -93,7 +93,7 @@ HTML5让Web应用变得更强大，减少了对第三方插件的依赖。
 | **尺寸设置** | 普通行内元素不能设width、height，margin上下无效（左右有效） | 可以设置width、height、margin等 |
 | **常见标签** | `<span>`、`<a>`、`<strong>` | `<div>`、`<p>`、`<h1>-<h6>`、`<ul>`、`<li>` |
 
-> ⚠️ **例外**：`<img>`、`<input>`、`<video>` 属于**替换元素**，虽然默认是 inline，但可以设置宽高，上下 margin 也有效。面试时说出这个例外是加分项。
+> ⚠️ **例外**：`<img>`、`<input>`、`<video>` 属于**行内替换元素**，虽然默认是 inline，但可以设置宽高，上下 margin 也有效。面试时说出这个例外是加分项。
 
 **🔄 转换方式**：
 ```css
@@ -130,7 +130,7 @@ span { display: inline-block; }
 现在更推荐使用LocalStorage/SessionStorage，除非必须与服务器交互才用Cookie。
 :::
 
-### 🔥 6、浏览器渲染页面的过程是什么？
+### 6、浏览器渲染页面的过程是什么？
 
 ::: danger 🔥 高频考点
 这是一个高频面试题，考察对浏览器工作原理的理解。
@@ -156,28 +156,16 @@ span { display: inline-block; }
 
 > 💡 **一句话概括**：CSS3把样式模块化，重点补齐了「动画、布局、图形、响应式」四块能力。
 
-**🎯 核心新特性**：
+**答这几条就够了**：
 
-| 分类 | 新特性 | 说明 |
-|------|--------|------|
-| **🖱️ 选择器** | 属性选择器、伪类伪元素 | `:nth-child()`、`::before`、`[type="text"]` 等，减少 class 依赖 |
-| **📦 盒模型** | `box-sizing` | `border-box` 让宽高包含 padding 和 border，布局更直观 |
-| **🎨 视觉效果** | 圆角/阴影/渐变/多背景 | `border-radius`、`box-shadow`、`linear-gradient`、`filter` |
-| **✍️ 文字** | `@font-face`、`text-shadow` | 自定义字体、文字阴影、文字换行控制 |
-| **🔄 变换** | `transform` | 2D/3D 位移、旋转、缩放，配合 GPU 加速 |
-| **⏱️ 过渡** | `transition` | 属性变化时自动补间，替代简单 JS 动画 |
-| **🎬 动画** | `animation` + `@keyframes` | 关键帧动画，可以定义多段、循环、延时 |
-| **📐 布局** | `flex`、多列布局、`grid` | 弹性布局是现代布局的主力，`grid` 适合二维布局 |
-| **📱 响应式** | 媒体查询 `@media` | 按屏幕尺寸适配样式，是移动端适配的基础 |
-| **🌈 颜色** | `rgba`、`hsl` | 支持透明度与更符合直觉的色相模型 |
+1. **布局**：`flex` 弹性布局 + `grid` 二维布局，现代页面布局的主力。
+2. **动画与变换**：`transform` 做位移/旋转/缩放（不触发重排，走合成层）；`transition` 做"补间"——只给起点和终点，中间帧由浏览器自动算；`animation` + `@keyframes` 能定义多个关键帧、自动播放。
+3. **视觉效果**：`border-radius`、`box-shadow`、`linear-gradient`、`filter`、多背景。
+4. **响应式**：`@media` 媒体查询，按屏幕尺寸适配，是移动端适配的基础。
+5. **选择器增强**：属性选择器、伪类/伪元素（`:nth-child()`、`::before`），减少对 class 的依赖。
+6. **盒模型**：`box-sizing: border-box`，让宽高包含 padding 和 border。
 
-**🔥 面试常被追问的两点**：
-- **`transition` 和 `animation` 的区别**：前者需要触发（如 hover）且只能首尾两态；后者可自动播放、支持多关键帧和循环。
-- **`transform` 为什么性能好**：不改变文档流、不触发重排重绘，可交给合成层 GPU 处理。
-
-:::: tip 💬 面试重点
-回答时按「选择器 → 盒模型 → 视觉效果 → 动画 → 布局 → 响应式」分层说，比零散罗列更有条理，也方便被追问时展开。
-::::
+**常被追问的一句**：`transition` 和 `animation` 的区别——前者需要触发、只有首尾两态；后者能自动播放、支持多关键帧和循环。
 
 ### 2、CSS选择器优先级
 
@@ -271,7 +259,7 @@ html {
 
 **面试回答技巧**：推荐使用rem配合媒体查询做响应式，px用于固定尺寸，em慎用。
 
-### 🔥 5、CSS中的定位及作用
+### 5、CSS中的定位及作用
 
 ::: danger 🎯 必考题目
 定位是 CSS 中控制元素位置的一种方式，通过 position 属性实现。
@@ -300,54 +288,42 @@ html {
 - 在指定范围内表现为 relative，超出范围变为 fixed
 - 常用场景：吸顶导航栏、表格表头
 
-### 6、层叠上下文和 z-index（高频补充）
 
-**一句话**：`z-index` 不是"谁大谁在上"，而是**先比层级（谁在同一个层叠上下文里），再比数值**。
+### 6、Flex 布局（高频）
 
-**形成层叠上下文的常见条件**：
+**核心概念**：一维布局系统，子项沿一条轴排列，空间不足就收缩、有剩余就分配
 
-- 根元素 `<html>`
-- `position` 为 `relative/absolute/fixed/sticky` 且 `z-index` 不为 `auto`
-- `opacity` 小于 1
-- `transform`、`filter`、`perspective`、`will-change` 不为 `none`
-- `isolation: isolate`、`contain: paint`
-
-**同一上下文内的层叠顺序（从下到上）**：
-
-```
-背景/边框 → 负 z-index → 块级元素 → 浮动元素 → 行内元素 → z-index: 0/auto → 正 z-index
-```
-
-**最常见的坑**：父元素加了 `transform` 或 `opacity: 0.9`，就自成一个上下文；子元素 `z-index: 9999` 也压不过**兄弟父元素**里 `z-index: 1` 的元素。排查思路是往上找"谁创建了新的层叠上下文"，而不是继续加大数字。
-
-### 7、Flex 布局核心（高频补充）
-
-::: warning 🎯 面试高频
-Grid 都讲了，Flex 更不能缺——日常布局 90% 用的是它。
-:::
-
-**一根轴想清楚**：`flex-direction` 决定主轴，`justify-content` 管主轴，`align-items` 管交叉轴。
-
-**必须记住的四个点**：
-
-1. **`flex: 1` 等于 `flex: 1 1 0%`**：可放大、可收缩、基准宽度为 0。所以它和 `width: 100%` 完全不同。
-2. **`flex-basis` 优先级高于 `width`**：同时设置时以 `flex-basis` 为准。
-3. **子项默认 `min-width: auto`**：内容超长时不会收缩，会出现"撑破布局"。解决：给子项加 `min-width: 0`（或用 `overflow: hidden`）。
-4. **`margin: auto` 也能居中**：`margin: auto` 会吃掉主轴剩余空间，是做"左右两端对齐"的巧办法。
-
+**基本语法**：
 ```css
 .container {
     display: flex;
-    justify-content: space-between; /* 主轴分布 */
-    align-items: center;            /* 交叉轴居中 */
-    gap: 12px;                      /* 替代 margin，推荐 */
+    flex-direction: row;              /* 主轴方向：row 横向 / column 纵向 */
+    justify-content: space-between;   /* 主轴对齐 */
+    align-items: center;              /* 交叉轴对齐 */
+    gap: 12px;                        /* 子项间距 */
 }
-.item { flex: 1; min-width: 0; }    /* 等分且不被内容撑破 */
+.item {
+    flex: 1;        /* 等价 1 1 0%：可放大、可收缩、基准 0 */
+    min-width: 0;   /* 允许被内容压缩，避免撑破布局 */
+}
 ```
 
-**常见追问**：`align-items` 和 `align-self` 的区别？前者管所有子项，后者只覆盖某一个子项。
+**常用属性**：
+- `flex-direction`：主轴方向（`row`、`column`）
+- `justify-content`：主轴对齐（`flex-start`、`center`、`space-between`）
+- `align-items / align-self`：交叉轴对齐（后者只作用于单个子项）
+- `flex`：`grow shrink basis` 简写，`flex: 1` = `1 1 0%`
+- `flex-basis`：初始主轴尺寸，优先级高于 `width`
+- `gap`：子项间距，替代 margin
 
-### 8、Grid 网格布局
+**优势**：
+- 一维排列最直接，等分、居中、两端对齐都是一行属性
+- 子项宽度自适应，不用算百分比、不用清浮动
+- 单行/单列场景比 Grid 更轻，兼容性也更好
+
+**典型应用**：导航栏、卡片列表、表单行、三栏布局
+
+### 7、Grid 网格布局
 
 **核心概念**：二维布局系统，可同时控制行和列
 
@@ -374,7 +350,7 @@ Grid 都讲了，Flex 更不能缺——日常布局 90% 用的是它。
 
 **典型应用**：网页整体布局、图片网格、仪表盘
 
-### 9、元素水平垂直居中的N种方法
+### 8、元素水平垂直居中的N种方法
 
 ::: danger 🎯 面试必考题
 这是面试必考题，建议掌握前3种：
@@ -419,7 +395,7 @@ Grid 都讲了，Flex 更不能缺——日常布局 90% 用的是它。
 优先说Flexbox，次选Grid，最后提transform作为兼容方案。
 :::
 
-### 10、如何实现一个三栏布局？
+### 9、如何实现一个三栏布局？
 
 ::: danger 🎯 必考题目
 三栏布局是网页经典布局，左右固定、中间自适应，现代开发优先用 Flexbox 或 Grid
@@ -464,7 +440,7 @@ Grid 都讲了，Flex 更不能缺——日常布局 90% 用的是它。
 
 > 💡 **一句话区分**：圣杯靠"容器 padding + relative"，双飞翼靠"中间栏内部 margin"。现代项目直接用 Flex/Grid 的 `order` 即可实现同样效果。
 
-### 11、BFC到底是什么？什么时候用？
+### 10、BFC到底是什么？什么时候用？
 
 > 🌍  **BFC（Block Formatting Context，块级格式化上下文）** 是Web页面中一个独立的渲染区域，拥有独立的布局规则：
 
@@ -494,24 +470,9 @@ graph LR
 BFC主要用于解决布局问题，现在有了Flexbox和Grid，BFC用的相对少了，但理解它对调试布局bug很有帮助。
 :::
 
-### 12、移动端适配怎么做（高频）
 
-**四件套**：
 
-1. **viewport**：`<meta name="viewport" content="width=device-width, initial-scale=1.0">`，不加这行移动端会按 980px 渲染。
-2. **尺寸单位**：`rem`（配合动态设置根字号）或 `vw`（`1vw = 屏幕宽度的 1%`），也可以用 `postcss-px-to-viewport` 自动转换。
-3. **1px 边框**：高清屏下 `1px` 会变粗，用 `transform: scaleY(0.5)` 或 `box-shadow: inset 0 -1px 0` 解决。
-4. **安全区**：刘海屏用 `padding-bottom: env(safe-area-inset-bottom)`，并加 `viewport-fit=cover`。
-
-```css
-/* 典型移动端页面 */
-html { font-size: calc(100vw / 375 * 16); }  /* 以 375 设计稿为基准 */
-.footer { padding-bottom: env(safe-area-inset-bottom); }
-```
-
-**加分点**：现在更推荐 `vw` + `clamp()` 做弹性字号，避免 rem 在超大屏上字号失控；`100dvh` 比 `100vh` 更适合移动端（能避开地址栏遮挡）。
-
-### 13、重绘和重排的区别？
+### 11、重绘和重排的区别？
 
 | 类型 | 🔄 重排（Reflow/回流） | 🎨 重绘（Repaint） |
 |------|---------------------|-------------------|
@@ -520,7 +481,7 @@ html { font-size: calc(100vw / 375 * 16); }  /* 以 375 设计稿为基准 */
 | **影响范围** | 重新计算整个页面的布局 | 只需要重新绘制受影响的区域 |
 | **性能消耗** | 消耗很大，要尽量避免 | 消耗相对较小 |
 
-### 14、CSS预处理器与 CSS 变量
+### 12、CSS预处理器与 CSS 变量
 
 > 💡 **简单来说**，CSS预处理器就是用编程的方式写样式，最后编译成浏览器能识别的CSS代码。
 

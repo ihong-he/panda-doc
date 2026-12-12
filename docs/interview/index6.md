@@ -140,7 +140,7 @@ function UncontrolledForm() {
 
 ---
 
-### 🔥 4、什么是虚拟DOM？它有什么优势？
+### 4、什么是虚拟DOM？它有什么优势？
 
 ::: info 🧠 核心原理
 虚拟DOM是React在内存中维护的一个轻量级的JavaScript对象，它是对真实DOM的抽象表示。
@@ -183,7 +183,7 @@ key的作用直接影响React的diff算法性能，必须理解！
 
 ---
 
-### 🔥 6、什么是React Hooks？常用的Hooks有哪些？
+### 6、什么是React Hooks？常用的Hooks有哪些？
 
 ::: warning 🎣 核心特性
 Hooks是React 16.8引入的特性，允许在函数组件中使用状态和其他React特性，让函数组件拥有类组件的能力！
@@ -382,7 +382,7 @@ UI组件 → dispatch(action) → Reducer → 更新State → 通知订阅者 �
 
 ---
 
-### 🔥 9、React和Vue的区别？
+### 9、React和Vue的区别？
 
 ::: danger 🔥 高频考点
 这是前端面试必考题，需要从多个维度进行全面对比！
@@ -574,7 +574,7 @@ app.whenReady().then(() => {
 **Chromium 画界面，Node 碰系统；主进程管窗口，渲染进程跑页面；preload 当桥，安全别放开。**
 :::
 
-### 🔥 2、主进程和渲染是什么？他们之间是如何通信的？
+### 2、主进程和渲染是什么？他们之间是如何通信的？
 
 **主进程**：Electron 应用的入口，运行在 Node.js 环境，负责创建和管理窗口、处理系统级操作（文件系统访问、原生菜单、托盘等）。每个应用只有一个主进程。
 
@@ -600,7 +600,7 @@ const content = await window.api.readFile('/tmp/a.txt')
 
 > 💡 优先用 `invoke/handle`，比 `send/on + reply` 更好写、天然支持 Promise 和错误传递。
 
-### 🔥 3、如何创建多窗口以及实现窗口间通信？
+### 3、如何创建多窗口以及实现窗口间通信？
 
 **创建多窗口（安全写法）**：
 
